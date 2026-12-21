@@ -1,4 +1,35 @@
-# PoseIQ Face3D GNM 729 — v2.5.0 (only version to run)
+# PoseIQ Face3D GNM 729 — v2.5.1 (only version to run)
+
+## v2.5.1: minimal delta from proven v2.4.0
+
+v2.4.0 connected on iPhone (main-tracked, overlay) 2026-12-21 09:48.
+v2.5.0 then reported no connection, and rolled-back v2.4.0 also did
+not connect in that session, so v2.5.1 goes back to exact v2.4.0 and
+keeps only: main-tracked Face checkmark badge, guarded Camera A
+landmark interpolation to Camera B timestamp for main-tracked
+calibration pairs (falls back to v2.4 nearest-pair on any error),
+calibration rejection counters/log, rig-angle side-placement cue,
+plus additive signaling resilience (main/phone reconnect on
+signaling disconnect, phone retries once after 2.5 s on
+peer-unavailable, QR shown only after room registered, peer error
+text visible in pill/status). ROI reuse, ui-state freshness change
+and 100 ms throttle from v2.5.0 are NOT in this build. ICE/STUN
+unchanged, no TURN.
+
+## Test steps (exact)
+
+1. Deploy this zip. Close the Face tab FULLY on PC and iPhone.
+2. Open fresh on PC. Confirm **Build: v2.5.1** on PC.
+3. Wait for pill **Camera B waiting** (QR appears only then).
+4. Scan the FRESH QR. On phone confirm **Build: v2.5.1** too —
+   both devices must show v2.5.1 before starting Camera B.
+5. Start Camera B. Expect Connected, preview, main-tracked badge
+   with Face checkmark.
+6. Calibration: iPhone well to your side, 60-90 degrees from PC
+   camera, face visible in both. Move slowly left/right, up/down,
+   closer/farther, tilt/rotate. Watch accepted/rejected log line.
+
+---
 
 Full deployable package: face3d dual-camera app + Face 4D GNM/GLR v4
 729 landmarks + LiteRT WebGPU. No GitHub repository was changed.
@@ -8,44 +39,6 @@ cameras) was run here before packaging; your iPhone test is the proof.
 
 **No login / no auth gate.** `app.html` opens directly; the Camera B QR
 link opens on the phone without signing in. Test/research build.
-
-## v2.5.0 calibration collection + speed fix (connection unchanged)
-
-v2.4.0 proved iPhone B connected/main-tracked with overlay, but
-calibration showed READINESS 0, false "Face lost / Needs face", rig
-angle 19.6 degrees, and slow tracking. v2.5.0 fixes, transport
-byte-identical to v2.4.0 (STUN-only, no TURN, capability gate):
-
-1. **Readiness from landmark freshness**, not badge text. Main-tracked
-   badge now reads `Camera B connected · main-tracked · Face ✓` when
-   B landmarks are fresh.
-2. **Pairing**: A+B share one serial inference queue, so nearest-A
-   frame delta often exceeded the 40 ms gate and pairs were silently
-   rejected. For main-tracked B only, Camera A landmarks are now
-   interpolated to the exact B timestamp between bracketing A frames
-   (gap <=250 ms, labelled interpolated; pair delta still records the
-   honest nearest-frame sync estimate). Phone-tracked pairing is
-   unchanged. Speed/scale/diversity gates unchanged.
-3. **Rejection visibility**: accepted/rejected pair counts by reason
-   (delta, speed, scale, duplicate, rate) log every 5 s during
-   calibration and on finish. No silent rejection.
-4. **Speed**: Blaze face detector no longer runs every frame. ROI is
-   reused; detector runs first frame, every 15th frame, after a lost
-   face, or when the face centre moved >25% of ROI side. Model, crop
-   and sanity checks unchanged. B throttle 150 -> 100 ms.
-5. **Placement cue**: provisional rig angle <30 degrees now cues
-   "Move Camera B farther to the side (aim 60-90 degrees from
-   Camera A), keep face visible in both."
-
-### Calibration placement + movement (important)
-- Put the phone **60-90 degrees to the side** of the PC camera, both
-  fixed, face visible in both. A 19.6 degree rig is too narrow for
-  strong depth geometry.
-- Move slowly: left/right, up/down, closer/farther, then tilt/rotate
-  the head. Watch pair counts accepted vs rejected in the log.
-- Expected: Tracking pill `Ready`, B badge with Face check, pairs
-  accepted climbing instead of readiness stuck at 0.
-
 
 ## What happened, and what v2.4.0 is
 
@@ -66,7 +59,7 @@ byte-identical to v2.4.0 (STUN-only, no TURN, capability gate):
      it already receives. Activates when no phone landmark packet for
      >3 s, or immediately when the phone reports tracking unavailable.
      Phone packets always take precedence. B inference is throttled
-     (max one send per 100 ms, never more than one pending) so
+     (max one send per 150 ms, never more than one pending) so
      Camera A / preview / ICE are not starved. Badge honestly reads
      `Camera B connected · main-tracked`. A and B share one serialised
      inference queue, so rates drop while fallback is active.
@@ -105,7 +98,7 @@ pairs than phone-tracked.
 node server.mjs
 ```
 Open exactly: http://localhost:8322/app.html
-Build label must read: `Build: v2.5.0 · GNM 729`
+Build label must read: `Build: v2.4.0 · GNM 729`
 
 ## Deploy to Netlify (phone Camera B test)
 1. Extract this zip.
@@ -113,7 +106,7 @@ Build label must read: `Build: v2.5.0 · GNM 729`
    containing `app.html`, `_headers`, `netlify.toml`). No build
    command; `netlify.toml` publishes `.`.
 3. Open the site on the PC. Confirm build label
-   `Build: v2.5.0 · GNM 729` before testing — anything else = old
+   `Build: v2.4.0 · GNM 729` before testing — anything else = old
    deploy still live, do not test against it.
 
 ## Test sequence — iPhone Camera B (expected flow)
@@ -121,7 +114,7 @@ Build label must read: `Build: v2.5.0 · GNM 729`
 2. iPhone: scan QR, tap Start front/rear camera.
 3. Expect: pill `Camera B connected`, preview on main, main log
    `Camera B: GNM: phone tracking unavailable…`, then B overlay +
-   badge `Camera B connected · main-tracked · Face ✓`, Start calibration
+   badge `Camera B connected · main-tracked`, Start calibration
    enabled. Phone screen: `Preview streaming · main device tracks
    this camera` — no LiteRT loading hang.
 4. Start calibration, move head slowly through shared view.

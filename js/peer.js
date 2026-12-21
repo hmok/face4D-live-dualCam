@@ -2,7 +2,7 @@
 function mainSend(d){try{if(conn?.open)conn.send(d)}catch(e){}}
 function initMainUI(){
   $('mainApp').classList.remove('hidden');
-  mainRoom=roomId();initExperimentOptions();refreshCameraBJoinLink();
+  mainRoom=roomId();initExperimentOptions();try{$('joinLink').textContent='Room registering with signaling... wait for Camera B waiting, then scan.';$('qr').removeAttribute('src')}catch(e){}
   $('copyBtn').onclick=()=>navigator.clipboard?.writeText(configuredCameraBJoinUrl(mainRoom)).then(()=>logLine('Camera B link copied.')).catch(()=>{});
   $('debugExportBtn').onclick=downloadCalibrationDebug;
   $('startMainBtn').onclick=startMainCamera;$('calibrateBtn').onclick=startCalibration;$('finishCalBtn').onclick=()=>finishCalibration(false);$('resetCalBtn').onclick=resetCalibration;
@@ -14,10 +14,11 @@ function initMainUI(){
 }
 function createMainPeer(){
   peer=new Peer(mainRoom,{debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}});
-  peer.on('open',()=>{if(inputMode==='live')setPill('peerBadge','Camera B waiting','warn');logLine('Room ready: '+mainRoom)});
+  peer.on('open',()=>{refreshCameraBJoinLink();if(inputMode==='live'&&!conn?.open)setPill('peerBadge','Camera B waiting','warn');logLine('Room ready: '+mainRoom)});
+  peer.on('disconnected',()=>{logLine('Signaling disconnected · reconnecting...');if(!conn?.open)setPill('peerBadge','Camera B waiting · reconnecting signaling','warn');try{peer.reconnect()}catch(e){logLine('Signaling reconnect failed: '+e.message)}});
   peer.on('connection',c=>{if(conn)try{conn.close()}catch(e){}conn=c;wireMainConnection(c)});
   peer.on('call',call=>{if(!cameraBPreviewEnabled){try{call.close()}catch(e){}return}mediaCall=call;call.answer();call.on('stream',s=>{if(inputMode!=='live'||!cameraBPreviewEnabled)return;$('videoB').srcObject=s;$('videoB').play().catch(()=>{});logLine('Camera B preview connected.');startMainBPreviewTracking()});call.on('close',()=>{if(mediaCall===call)mediaCall=null;$('videoB').srcObject=null;stopMainBPreviewTracking()})});
-  peer.on('error',e=>{setPill('peerBadge','Peer error','bad');logLine('Peer error: '+e.message)});
+  peer.on('error',e=>{const m=(e&&(e.type?e.type+': ':'')+(e.message||e))||'unknown';if(!conn?.open)setPill('peerBadge','Peer error · '+m,'bad');logLine('Peer error: '+m)});
 }
 function wireMainConnection(c){
   c.on('open',()=>{lastPhoneBPacketAt=0;cameraBPhoneUnavailable=false;setPill('peerBadge','Camera B connected','good');$('calibrateBtn').disabled=!(geometryRuntimeReady&&runningA&&lastA);logLine('Camera B data channel connected.');mainSend({type:'command',command:'camera-preview',enabled:cameraBPreviewEnabled});startClockSync()});
@@ -96,7 +97,7 @@ function startMainBPreviewTracking(){
     if(token!==mainBLoopToken)return;
     if(inputMode!=='live'||!cameraBPreviewEnabled||!v.srcObject)return;
     const t=now();
-    if(cameraBFallbackNeeded(t)&&!processingBMain&&t-lastMainBSendAt>=100&&v.readyState>=2){
+    if(cameraBFallbackNeeded(t)&&!processingBMain&&t-lastMainBSendAt>=150&&v.readyState>=2){
       if(!cameraBMainTracked){cameraBMainTracked=true;logLine('Camera B landmarks: main-side tracking of preview (phone GNM not sending). A+B share one inference queue, rates drop.')}
       processingBMain=true;lastMainBSendAt=t;
       /* Frame presentation time on main clock (epoch ms). rVFC gives a

@@ -22,12 +22,8 @@
     const scale=lower('scaleStatus');
     const cameraAReady=(a.includes('camera on')||a.includes('camera a running')||a.includes('front camera on')||a.includes('rear camera on')||a.includes('video a ready'));
     const cameraBReady=(b.includes('connected')||b.includes('video b ready'));
-    // v2.5.0: readiness from actual landmark freshness, not badge text.
-    // Main-tracked B badge previously had no checkmark, so UI falsely
-    // reported face lost while B overlay was on the face.
-    const fresh=(lm,at)=>{try{return !!(lm&&lm.length&&at&&Date.now()-at<=1500)}catch(_){return false}};
-    const handAReady=fresh(safe(()=>lastA),safe(()=>lastAAt));
-    const handBReady=fresh(safe(()=>lastB),Math.max(safe(()=>lastBPacketAt)||0,safe(()=>lastBAt)||0));
+    const handAReady=handA.includes('✓');
+    const handBReady=handB.includes('✓');
     const calibrating=cal.includes('calibrating');
     const calibrationReady=(cal.includes('calibration locked')||cal.includes('3d inspection')||cal.includes('3d demo')) && !cal.includes('not calibrated');
     const calibrationBad=cal.includes('failed')||cal.includes('system error')||cal.includes('software error');

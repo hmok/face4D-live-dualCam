@@ -1,8 +1,8 @@
 /* PoseIQ dual-camera face 3D MVP. One file, two roles. */
-const APP_VERSION='v2.5.0-gnm729';
-const BUILD_SHA='v2.5.0-gnm729';
-const APP_BUILD_LABEL='Build: v2.5.0 · GNM 729';
-const APP_BUILD_LOG='PoseIQ Face 3D build v2.5.0 GNM 729';
+const APP_VERSION='v2.5.1-gnm729';
+const BUILD_SHA='v2.5.1-gnm729';
+const APP_BUILD_LABEL='Build: v2.5.1 · GNM 729';
+const APP_BUILD_LOG='PoseIQ Face 3D build v2.5.1 GNM 729';
 console.log(APP_BUILD_LOG);
 const $=id=>document.getElementById(id);
 document.getElementById('buildId')?.append(APP_BUILD_LABEL);
@@ -21,7 +21,7 @@ let depsReady=false, depErrors=[];
 
 function loadScript(urls,name){return new Promise((resolve,reject)=>{let i=0;const next=()=>{if(i>=urls.length)return reject(new Error(name+' failed to load'));const s=document.createElement('script');s.src=urls[i++];s.async=true;s.onload=()=>resolve();s.onerror=()=>{s.remove();next()};document.head.appendChild(s)};next()})}
 
-/* v2.4.0 ICE: exact v2.2.0/Hand STUN-only, inline at both Peer sites.
+/* v2.5.1 ICE: exact v2.2.0/Hand STUN-only, inline at both Peer sites.
    Do NOT re-add TURN: the v2.3 8-server TURN list (incl. TURN-over-TLS)
    regressed iPhone connection that worked STUN-only in v2.2.0
    (WebKit bug 219274: Safari TURN-TLS relay CA failures). */

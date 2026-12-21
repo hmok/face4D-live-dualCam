@@ -38,7 +38,7 @@
           throw new Error('WebGPU is not available in this browser/context.');
         log('Loading LiteRT.js 2.6.0 in worker, strategy=' + strategy +
             ' crossOriginIsolated=' + (typeof crossOriginIsolated !== 'undefined' ? crossOriginIsolated : '?'));
-        w = new Worker(PoseIQ.vendorUrl('../src/litert-worker.js?v=2.5.0'));
+        w = new Worker(PoseIQ.vendorUrl('../src/litert-worker.js?v=2.5.1'));
         w.onmessage = e => {
           const d = e.data, item = pending.get(d.id);
           if (!item) return;
