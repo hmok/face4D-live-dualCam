@@ -1,4 +1,4 @@
-# PoseIQ Face3D GNM 729 — v2.1.0 (LATEST, only version to run)
+# PoseIQ Face3D GNM 729 — v2.1.1 (LATEST, only version to run)
 
 Full deployable package: face3d v1.1.25 dual-camera app (uploaded
 face3d-main.zip, source of truth) upgraded to Face 4D GNM/GLR v4
@@ -15,7 +15,7 @@ test/research build (noindex headers are set, but anyone with the link can open 
 node server.mjs
 ```
 Then open exactly: http://localhost:8322/app.html
-Build label must read: `Build: v2.1.0 · GNM 729`
+Build label must read: `Build: v2.1.1 · GNM 729`
 
 ## Deploy to Netlify (for the phone Camera B test)
 1. Extract this zip.
@@ -24,7 +24,7 @@ Build label must read: `Build: v2.1.0 · GNM 729`
    deploy drop zone. No build command; `netlify.toml` publishes `.` and
    `_headers` sets COOP/COEP/CORP + wasm MIME.
 3. Open `https://<your-test-site>/app.html` on the PC. Confirm the build
-   label `Build: v2.1.0 · GNM 729` before testing — if it says anything
+   label `Build: v2.1.1 · GNM 729` before testing — if it says anything
    else, the old deploy is still live; do not test Camera B against it.
 
 ## Camera B test sequence (exact)
@@ -48,6 +48,26 @@ Build label must read: `Build: v2.1.0 · GNM 729`
 If it fails, send: phone status text verbatim, PC log verbatim, and whether
 Room ready appeared. That identifies the stage in one run.
 
+## v2.1.1 — ICE/TURN fix (read this)
+Your v2.1.0 test proved it: Camera A GNM ready, pill "Camera B
+negotiating" (signaling + offer OK), phone "ICE disconnected · WebRTC
+failed". Failure stage = ICE, not signaling/GNM/QR. STUN-only cannot
+traverse same-Wi-Fi host/mDNS/hairpin in your setup.
+v2.1.1 adds TURN relay candidates (Open Relay public + PeerJS TURN)
+alongside STUN, plus screenshot-able ICE diagnostics on both screens:
+candidate types gathered (host/srflx/relay counts, no IP addresses),
+candidate errors (code + server host), ICE state, selected pair types.
+Test normally first (no extra flags). If ICE still fails, reopen
+Camera A as `app.html?relay=1`, wait for Room ready, rescan the FRESH
+QR (relay mode propagates through the QR) — that forces TURN-only.
+In the PC log look for `ICE candidates gathered: ... relay/...` and
+`ICE selected pair: relay ↔ relay`. No relay candidates = TURN servers
+unreachable/blocked on that network; relay gathered but ICE failed =
+screenshot both logs.
+Privacy: free public TURN has no SLA; only encrypted WebRTC traffic
+traverses it (relay cannot read landmarks/preview). Production needs
+PoseIQ's own TURN server.
+
 ## What changed
 Vs v1.1.25 (MediaPipe 468): GNM/GLR v4 729 landmarks on both cameras via
 bundled LiteRT.js WebGPU worker (fp16, adj_x-fixed model), BlazeFace only
@@ -56,7 +76,8 @@ auth gate removed, all runtimes vendored same-origin, COOP/COEP headers.
 Stereo geometry/calibration/3D/UI layout were not redesigned.
 
 Vs v2.0.3 (audit package, Camera B never connected):
-- Original STUN-only ICE restored as default (PeerJS default TURN removed).
+- v2.1.1: STUN + Open Relay/PeerJS TURN relay candidates, ?relay=1
+  force-relay mode propagated via QR, ICE candidate diagnostics both sides.
 - PeerJS 1.5.4 + QRious 4.0.2 + numeric 1.2.6 vendored same-origin
   (`vendor/`), CDN only as fallback; `crossOrigin` set before `src`.
 - QR/link re-issued when the room actually registers; PeerJS
@@ -68,16 +89,16 @@ Vs v2.0.3 (audit package, Camera B never connected):
   non-existent `runtime/litert.mjs`); proven v1.7 worker restored
   (`loadLiteRt(wasmDir, {jspi:true})`, strategy passed explicitly);
   deployment HEAD checks updated to the real paths.
-- Version/cache-bust v2.1.0 everywhere; `server.mjs` local runner;
+- Version/cache-bust v2.1.1 everywhere; `server.mjs` local runner;
   index.html redirects to app.html.
 
 ## Honest limits
-- NOT tested on a real phone. Camera B fix is a hypothesis until your
-  phone test above passes. Phone GNM/WebGPU performance is unproven.
-- Camera A GNM/WebGPU was proven on your PC in v2.0.3 (~31 ms); this
-  package changes the LiteRT import path to the proven Face 4D v1.7
-  layout, verified here by asset/syntax/reference checks only — your PC
-  run is the GPU proof.
+- NOT tested on a real phone with v2.1.1. TURN fix is a hypothesis until
+  your phone test above passes; sandbox here cannot reach TURN servers
+  (proxy egress blocks UDP/DNS for them), so relay gathering is unproven
+  until your log shows relay candidates. Phone GNM/WebGPU unproven.
+- Camera A GNM/WebGPU proven on your PC in v2.1.0 (warmup 251 ms,
+  inference 51 ms, fully delegated).
 - PeerJS cloud signaling (0.peerjs.com) is still the signaling service,
   same as the working original. Landmarks/preview are peer-to-peer.
 

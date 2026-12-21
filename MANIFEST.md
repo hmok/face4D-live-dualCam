@@ -1,4 +1,4 @@
-# PoseIQ Face3D GNM729 v2.1.0 — MANIFEST
+# PoseIQ Face3D GNM729 v2.1.1 — MANIFEST
 
 Vendor provenance: LiteRT/MediaPipe/Three/model from PoseIQ Face 4D v1.7 zip (proven on Hossein's PC). PeerJS 1.5.4, QRious 4.0.2, numeric 1.2.6 downloaded pinned from cdn.jsdelivr.net 2026-12-20; globals verified in Node vm (Peer=function, QRious=function, numeric=function v1.2.6 with svd/dot, THREE=object).
 
@@ -107,3 +107,6 @@ Total files in package (incl. this manifest): 83
 - vendor/qrious.min.js
 - vendor/three.min.js
 - MANIFEST.md
+
+## v2.1.1 change
+Transport only: TURN relay ICE (Open Relay + PeerJS TURN), ?relay=1, ICE diagnostics. Vendor/model unchanged from v2.1.0.

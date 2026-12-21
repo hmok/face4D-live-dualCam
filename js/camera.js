@@ -1,5 +1,5 @@
 let rPeer=null,rConn=null,rStream=null,rHands=null,rRunning=false,rProcessing=false,rFacing='environment',rLast=null,rLastSend=0,rMediaCall=null,rPreviewEnabled=params.get('preview')!=='0';
-let rSession=0,rStarting=false,rLoopToken=0,rStartupTimer=null;
+let rSession=0,rStarting=false,rLoopToken=0,rStartupTimer=null,rIceLog=[];
 let rInferStartAt=0,rLastInferResultAt=0,rLastTrackerRestartAt=0,rTrackerRestarting=false,rTrackerRecovering=false,rTrackerRestartAttempts=0;
 function initCameraUI(){$('cameraApp').classList.remove('hidden');$('startOverlay').classList.remove('hidden');$('startRemoteBtn').disabled=$('startRemoteFrontBtn').disabled=true;$('startRemoteBtn').onclick=()=>startRemote('environment');$('startRemoteFrontBtn').onclick=()=>startRemote('user');$('flipRemoteBtn').onclick=flipRemote;$('endRemoteBtn').onclick=endRemote;if(!ROOM){$('startError').textContent='Missing room ID. Scan a fresh QR from the main device.';$('startError').classList.remove('hidden');$('startRemoteBtn').disabled=$('startRemoteFrontBtn').disabled=true}}
 function remoteSend(d){try{if(rConn?.open)rConn.send(d)}catch(e){}}
@@ -7,7 +7,7 @@ function remoteSend(d){try{if(rConn?.open)rConn.send(d)}catch(e){}}
 function stopRemotePreview(){const call=rMediaCall;rMediaCall=null;try{call?.close?.()}catch(e){}}
 function startRemotePreview(){
   if(!rPreviewEnabled||!rPeer||!rConn?.open||!rStream||rMediaCall)return;
-  try{const call=rPeer.call(ROOM,rStream,{metadata:{kind:'poseiq-face3d-preview'}});if(!call)return;rMediaCall=call;
+  try{const call=rPeer.call(ROOM,rStream,{metadata:{kind:'poseiq-face3d-preview'}});if(!call)return;rMediaCall=call;poseiqIceDiagnostics(call.peerConnection,'Camera B preview',m=>remoteSend({type:'status',message:m}));
     call.on('close',()=>{if(rMediaCall===call)rMediaCall=null});
     call.on('error',e=>{if(rMediaCall===call){rMediaCall=null;remoteSend({type:'status',message:'Camera B preview error: '+(e.message||e)})}});
   }catch(e){rMediaCall=null;remoteSend({type:'status',message:'Camera B preview error: '+(e.message||e)})}
@@ -63,7 +63,7 @@ async function startRemote(facing){
     p.on('open',()=>{
       if(session!==rSession)return;remoteStartupStatus('Signaling connected. Joining Camera A room…');
       let c;try{c=p.connect(ROOM,{reliable:true})}catch(e){failRemoteSession(session,e);return}rConn=c;
-      const pc=c.peerConnection;if(pc){for(const event of ['iceconnectionstatechange','connectionstatechange','icegatheringstatechange'])pc.addEventListener(event,()=>updateRemoteIceStatus(c,session));updateRemoteIceStatus(c,session)}
+      const pc=c.peerConnection;if(pc){for(const event of ['iceconnectionstatechange','connectionstatechange','icegatheringstatechange'])pc.addEventListener(event,()=>updateRemoteIceStatus(c,session));poseiqIceDiagnostics(pc,'Camera B data',m=>{if(session!==rSession)return;rIceLog.push(m);remoteStartupStatus(m);if(rConn?.open)remoteSend({type:'status',message:m})});updateRemoteIceStatus(c,session)}
       c.on('data',d=>{if(session===rSession)handleRemoteData(d)});
       c.on('error',e=>{if(session!==rSession)return;if(c.open){remoteStartupStatus('Connected · data channel warning: '+(e.message||e));return}failRemoteSession(session,Error('Data channel: '+(e.message||e)))});
       c.on('close',()=>failRemoteSession(session,Error('Camera A disconnected. Open Camera A and retry with its current QR.')));
@@ -73,7 +73,7 @@ async function startRemote(facing){
         setTextIfChanged('remoteStatus','Connected · loading GNM');
         remoteStartupStatus('Connected. Loading GNM WebGPU on this phone…');
         remoteSendSourceInfo();startRemotePreview();
-        remoteSend({type:'status',message:'Camera B connected · loading GNM WebGPU'});
+        remoteSend({type:'status',message:'Camera B connected · loading GNM WebGPU'});for(const m of rIceLog)remoteSend({type:'status',message:m});
         try{
           await initGNM();if(session!==rSession)return;
           rHands=makeHands(res=>{if(session===rSession)onRemoteHand(res)});rStarting=false;rRunning=true;rLastSend=0;

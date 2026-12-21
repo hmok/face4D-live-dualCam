@@ -1,7 +1,7 @@
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function now(){return Date.now()}
 function roomId(){return 'poseiq-face3d-'+Math.random().toString(36).slice(2,8)+'-'+Date.now().toString(36).slice(-5)}
-function joinUrl(room){const u=new URL(location.href);u.search='';if(params.get('direct')==='1')u.searchParams.set('direct','1');u.searchParams.set('role','camera');u.searchParams.set('room',room);return u.href}
+function joinUrl(room){const u=new URL(location.href);u.search='';if(params.get('relay')==='1')u.searchParams.set('relay','1');u.searchParams.set('role','camera');u.searchParams.set('room',room);return u.href}
 function qrUrl(url){try{if(window.QRious)return new QRious({value:url,size:360,level:'M'}).toDataURL()}catch(e){}return 'data:,'}
 function logLine(s){const el=$('log');if(!el)return;const t=new Date().toLocaleTimeString();el.textContent=`[${t}] ${s}\n`+el.textContent.slice(0,8000)}
 function setPill(id,text,kind=''){const e=$(id);if(!e)return;e.textContent=text;e.className='pill '+kind}

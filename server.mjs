@@ -1,4 +1,4 @@
-// PoseIQ Face3D GNM729 v2.1.0 — zero-dependency local server.
+// PoseIQ Face3D GNM729 v2.1.1 — zero-dependency local server.
 // Run:  node server.mjs
 // Open: http://localhost:8322/app.html
 // Serves COOP/COEP/CORP isolation headers (required for threaded WASM /
@@ -50,7 +50,7 @@ createServer(async (req, res) => {
     res.writeHead(500, HEADERS); res.end('Server error: ' + e.message);
   }
 }).listen(port, () => {
-  console.log('PoseIQ Face3D GNM729 v2.1.0');
+  console.log('PoseIQ Face3D GNM729 v2.1.1');
   console.log('Open: http://localhost:' + port + '/app.html');
   console.log('Camera B phone test needs the HTTPS Netlify deploy (QR link), not localhost.');
 });

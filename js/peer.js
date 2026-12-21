@@ -14,14 +14,14 @@ function initMainUI(){
 }
 function createMainPeer(){
   peer=new Peer(mainRoom,poseiqPeerOptions());
-  peer.on('open',()=>{if(inputMode==='live')setPill('peerBadge','Camera B waiting','warn');refreshCameraBJoinLink();logLine('Room ready: '+mainRoom+' · original STUN config')});
+  peer.on('open',()=>{if(inputMode==='live')setPill('peerBadge','Camera B waiting','warn');refreshCameraBJoinLink();logLine('Room ready: '+mainRoom+' · STUN+TURN'+(params.get('relay')==='1'?' · RELAY-ONLY (?relay=1)':''))});
   peer.on('disconnected',()=>{setPill('peerBadge','Room reconnecting','warn');logLine('PeerJS signaling disconnected; reconnecting room (QR stays valid only if reconnect succeeds).');try{peer.reconnect()}catch(e){logLine('PeerJS reconnect failed: '+e.message)}});
   peer.on('connection',c=>{const old=conn;conn=c;setPill('peerBadge','Camera B negotiating','warn');logLine('Camera B connection offer received.');if(old&&old!==c)try{old.close()}catch(e){}clockReady=false;clockSamples=[];pings.clear();remotePairQueue.length=0;lastB=null;lastBPacketAt=0;wireMainConnection(c)});
-  peer.on('call',call=>{if(!cameraBPreviewEnabled){try{call.close()}catch(e){}return}const old=mediaCall;mediaCall=call;if(old&&old!==call)try{old.close()}catch(e){}call.answer();call.on('stream',s=>{if(mediaCall!==call||inputMode!=='live'||!cameraBPreviewEnabled)return;$('videoB').srcObject=s;$('videoB').play().catch(()=>{});logLine('Camera B preview connected.')});call.on('close',()=>{if(mediaCall!==call)return;mediaCall=null;$('videoB').srcObject=null});call.on('error',e=>{if(mediaCall===call)logLine('Camera B preview error: '+e.message)})});
+  peer.on('call',call=>{if(!cameraBPreviewEnabled){try{call.close()}catch(e){}return}const old=mediaCall;mediaCall=call;if(old&&old!==call)try{old.close()}catch(e){}poseiqIceDiagnostics(call.peerConnection,'Camera A preview',m=>logLine(m));call.answer();call.on('stream',s=>{if(mediaCall!==call||inputMode!=='live'||!cameraBPreviewEnabled)return;$('videoB').srcObject=s;$('videoB').play().catch(()=>{});logLine('Camera B preview connected.')});call.on('close',()=>{if(mediaCall!==call)return;mediaCall=null;$('videoB').srcObject=null});call.on('error',e=>{if(mediaCall===call)logLine('Camera B preview error: '+e.message)})});
   peer.on('error',e=>{setPill('peerBadge','Peer error','bad');logLine('Peer error: '+(e.type||'')+' '+e.message)});
 }
-function wireMainConnection(c){
-  c.on('open',()=>{if(conn!==c)return;setPill('peerBadge','Camera B connected','good');$('calibrateBtn').disabled=!(geometryRuntimeReady&&runningA&&lastA);logLine('Camera B data channel connected.');mainSend({type:'command',command:'camera-preview',enabled:cameraBPreviewEnabled});startClockSync(c)});
+function wireMainConnection(c){poseiqIceDiagnostics(c.peerConnection,'Camera A data',m=>logLine(m));
+  c.on('open',()=>{poseiqIceDiagnostics(c.peerConnection,'Camera A data',m=>logLine(m));if(conn!==c)return;setPill('peerBadge','Camera B connected','good');$('calibrateBtn').disabled=!(geometryRuntimeReady&&runningA&&lastA);logLine('Camera B data channel connected.');mainSend({type:'command',command:'camera-preview',enabled:cameraBPreviewEnabled});startClockSync(c)});
   c.on('data',d=>{if(conn===c)handleMainData(d)});c.on('close',()=>{if(conn!==c)return;clockReady=false;setPill('peerBadge','Camera B disconnected','bad');lastB=null;drawHand($('videoB'),$('overlayB'),null);$('calibrateBtn').disabled=true});
   c.on('error',e=>logLine('Camera B data error: '+e.message));
 }
