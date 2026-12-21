@@ -73,7 +73,7 @@ function makeGNMTracker(callback){
   const frame=document.createElement('canvas'),crop=document.createElement('canvas');
   crop.width=crop.height=448;
   const fctx=frame.getContext('2d',{alpha:false}),ctx=crop.getContext('2d',{alpha:false,willReadFrequently:true}),rgb=new Uint8Array(448*448*3);
-  let closed=false;
+  let closed=false,lastRoi=null,lastCentre=null,frameCount=0;
   return {
     async send({image}){
       if(closed)return;
@@ -85,22 +85,40 @@ function makeGNMTracker(callback){
       const task=async()=>{
         if(closed)return;
         const runtime=await initGNM();if(closed)return;
-        const det=gnmDetector.detect(frame)?.detections?.[0];
-        if(!det?.boundingBox){callback({multiFaceLandmarks:[]});return}
-        const b=det.boundingBox,roi=PoseIQ.expandBoxToRoi({x:b.originX,y:b.originY,w:b.width,h:b.height},1.5);
+        /* v2.5.0 ROI reuse: Blaze detector was running every frame for
+           both cameras on the shared serial queue. Reuse last ROI;
+           re-detect first frame, every 15th frame, after a lost/
+           collapsed result, or when face centre moved >25% of ROI side.
+           Model, crop and output sanity checks unchanged. */
+        frameCount++;
+        let roi=null;
+        const centreMoved=lastRoi&&lastCentre&&Math.hypot(lastCentre.x-(lastRoi.x+lastRoi.side/2),lastCentre.y-(lastRoi.y+lastRoi.side/2))>0.25*lastRoi.side;
+        if(lastRoi&&frameCount%15!==0&&!centreMoved)roi=lastRoi;
+        else{
+          const det=gnmDetector.detect(frame)?.detections?.[0];
+          if(!det?.boundingBox){lastRoi=null;lastCentre=null;callback({multiFaceLandmarks:[]});return}
+          const b=det.boundingBox;roi=PoseIQ.expandBoxToRoi({x:b.originX,y:b.originY,w:b.width,h:b.height},1.5);
+        }
         const d=PoseIQ.roiDrawParams(roi,w,h,448);
-        if(!d||roi.side<40){callback({multiFaceLandmarks:[]});return}
+        if(!d||roi.side<40){lastRoi=null;lastCentre=null;callback({multiFaceLandmarks:[]});return}
         ctx.fillStyle='#000';ctx.fillRect(0,0,448,448);
         ctx.drawImage(frame,d.sx,d.sy,d.sw,d.sh,d.dx,d.dy,d.dw,d.dh);
         PoseIQ.rgbaToRgb(ctx.getImageData(0,0,448,448).data,rgb);
         let out;try{out=await runtime.infer(rgb)}catch(e){if(/timed out|worker stopped/i.test(e.message)){runtime.close();gnmRuntime=null;gnmDetector?.close?.();gnmDetector=null}throw e}if(closed)return;
         const points=gnmMapOutput(out,roi,w,h);
+        if(points){
+          let minX=1,minY=1,maxX=0,maxY=0;
+          for(const p of points){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y}
+          lastCentre={x:(minX+maxX)/2*w,y:(minY+maxY)/2*h};
+          const derived=PoseIQ.expandBoxToRoi({x:minX*w,y:minY*h,w:(maxX-minX)*w,h:(maxY-minY)*h},1.5);
+          lastRoi=derived.side>=40?derived:roi;
+        }else{lastRoi=null;lastCentre=null}
         callback({multiFaceLandmarks:points?[points]:[]});
         const el=document.getElementById('gnmFrameStatus');
         if(el)el.textContent=points?'Last inference '+out.inferMs.toFixed(0)+' ms · median predicted σ '+gnmQuantile(points.map(p=>p.sigma),.5).toFixed(1)+' crop px':'Rejected invalid/collapsed model output';
       };
       const job=gnmQueue.then(task);gnmQueue=job.catch(()=>{});return job;
     },
-    close(){closed=true}
+    close(){closed=true;lastRoi=null;lastCentre=null}
   };
 }

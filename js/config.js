@@ -1,8 +1,8 @@
 /* PoseIQ dual-camera face 3D MVP. One file, two roles. */
-const APP_VERSION='v2.4.0-gnm729';
-const BUILD_SHA='v2.4.0-gnm729';
-const APP_BUILD_LABEL='Build: v2.4.0 · GNM 729';
-const APP_BUILD_LOG='PoseIQ Face 3D build v2.4.0 GNM 729';
+const APP_VERSION='v2.5.0-gnm729';
+const BUILD_SHA='v2.5.0-gnm729';
+const APP_BUILD_LABEL='Build: v2.5.0 · GNM 729';
+const APP_BUILD_LOG='PoseIQ Face 3D build v2.5.0 GNM 729';
 console.log(APP_BUILD_LOG);
 const $=id=>document.getElementById(id);
 document.getElementById('buildId')?.append(APP_BUILD_LABEL);

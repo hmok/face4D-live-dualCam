@@ -1,4 +1,4 @@
-# PoseIQ Face3D GNM729 v2.4.0 — MANIFEST
+# PoseIQ Face3D GNM729 v2.5.0 — MANIFEST
 
 Vendor provenance: LiteRT/MediaPipe/Three/model from PoseIQ Face 4D v1.7 zip (proven on Hossein's PC). PeerJS 1.5.4, QRious 4.0.2, numeric 1.2.6 downloaded pinned from cdn.jsdelivr.net 2026-12-20; globals verified in Node vm (Peer=function, QRious=function, numeric=function v1.2.6 with svd/dot, THREE=object).
 
@@ -116,3 +116,7 @@ Hand-exact connection replication: Hand peer/camera/main code verbatim (STUN-onl
 
 ## v2.4.0 change
 Main-side Camera B GNM tracking of preview fallback (phone packets take precedence, >3s no-packet activation, badge 'main-tracked', estimated B timestamps, pair gate unchanged), phone GNM status forwarded to main log (deduped), STUN+TURN ICE both peers (OpenRelay 80/443 udp/tcp/tls + PeerJS TURN, no relay forcing) with main-only ICE candidate/pair type log. Hand-exact connection order/headers preserved. Vendor/model unchanged from v2.2.0. Evidence: Hossein iPhone screenshot 2026-12-20 v2.2.0 connected+preview but tracking stale; Pixel ICE-fails. Not phone-tested here.
+
+## v2.5.0 change
+
+Calibration collection + speed only; connection byte-identical to v2.4.0. Freshness-based UI readiness + main-tracked Face check badge; A-landmark interpolation to main-tracked B timestamp (bracket gap <=250 ms, labelled, honest delta kept); pair rejection counters by reason logged; Blaze detector ROI reuse (detect first/every 15th/lost/centre-move); B throttle 100 ms; rig-angle <30 deg placement cue 60-90 deg. Version/cache-bust v2.5.0.

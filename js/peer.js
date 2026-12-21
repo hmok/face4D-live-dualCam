@@ -65,7 +65,7 @@ function updateTrackingTelemetry(){
   setTextIfChanged('stereoHzReadout',rateHz(stereoPairTimes).toFixed(1)+' Hz');
   if(runningA&&aStale){setTextIfChanged('handAStatus','Camera A tracking stale');$('handAStatus').className='hand-status bad'}
   else if(runningA&&!lastA){setTextIfChanged('handAStatus','Camera A tracking · no face');$('handAStatus').className='hand-status warn'}
-  if(bConnected&&cameraBMainTracked&&lastB&&t-lastBPacketAt<=3000){setTextIfChanged('handBStatus','Camera B connected · main-tracked');$('handBStatus').className='hand-status warn'}
+  if(bConnected&&cameraBMainTracked&&lastB&&t-lastBPacketAt<=3000){setTextIfChanged('handBStatus','Camera B connected · main-tracked · Face ✓');$('handBStatus').className='hand-status good'}
   else if(bConnected&&cameraBMainTracked&&!lastB&&t-lastBPacketAt<=3000){setTextIfChanged('handBStatus','Camera B connected · main-tracked · no face');$('handBStatus').className='hand-status warn'}
   else if(cameraBTrackerFailed&&!cameraBMainTracked){setTextIfChanged('handBStatus','Camera B connected · tracker failed');$('handBStatus').className='hand-status bad'}
   else if(bStale){setTextIfChanged('handBStatus','Camera B connected · tracking stale');$('handBStatus').className='hand-status bad'}
@@ -96,7 +96,7 @@ function startMainBPreviewTracking(){
     if(token!==mainBLoopToken)return;
     if(inputMode!=='live'||!cameraBPreviewEnabled||!v.srcObject)return;
     const t=now();
-    if(cameraBFallbackNeeded(t)&&!processingBMain&&t-lastMainBSendAt>=150&&v.readyState>=2){
+    if(cameraBFallbackNeeded(t)&&!processingBMain&&t-lastMainBSendAt>=100&&v.readyState>=2){
       if(!cameraBMainTracked){cameraBMainTracked=true;logLine('Camera B landmarks: main-side tracking of preview (phone GNM not sending). A+B share one inference queue, rates drop.')}
       processingBMain=true;lastMainBSendAt=t;
       /* Frame presentation time on main clock (epoch ms). rVFC gives a
@@ -135,7 +135,7 @@ function onMainBHand(res){
     const delay=(Number.isFinite(clockRTT)&&clockRTT>0)?clockRTT/2:80;
     const ts=(mainBInputTs-delay)+clockOffset;
     const v=$('videoB');
-    pairRemoteFrame({schema:GNM_SCHEMA,landmarks:cloneLm(raw),calLandmarks:cloneLm(filterLandmarksAtIngestion(raw,ingestFilterB,ts)),handedness:null,ts,width:v.videoWidth||remoteMeta?.width||1280,height:v.videoHeight||remoteMeta?.height||720,facing:remoteMeta?.facing||'user'});
+    pairRemoteFrame({mainTracked:true,schema:GNM_SCHEMA,landmarks:cloneLm(raw),calLandmarks:cloneLm(filterLandmarksAtIngestion(raw,ingestFilterB,ts)),handedness:null,ts,width:v.videoWidth||remoteMeta?.width||1280,height:v.videoHeight||remoteMeta?.height||720,facing:remoteMeta?.facing||'user'});
   }
   updateTrackingTelemetry();
   const canCal=!!(geometryRuntimeReady&&conn?.open&&clockReady&&lastA&&lastB),btn=$('calibrateBtn');if(btn&&btn.disabled===canCal)btn.disabled=!canCal;
