@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070817">
+<link rel="icon" href="data:,">
+<title>PoseIQ Face 3D</title>
+<link rel="stylesheet" href="css/app.css?v=2.1.0">
+<link rel="stylesheet" href="css/product-ui.css?v=2.1.0">
+<link rel="stylesheet" href="css/state-ui.css?v=2.1.0">
+<link rel="stylesheet" href="css/joint-rom.css?v=2.1.0">
+<style>
+
+
+
+</style>
+<link rel="stylesheet" href="css/face-cad.css?v=2.1.0">
+</head>
+<body>
+<span id="poseiq-dev-access" class="poseiq-dev-access" aria-hidden="true"></span>
+<div id="mainApp" class="app hidden">
+  <header class="top">
+    <div><div class="brand">PoseIQ · Face 3D</div><div class="sub">GNM / GLR v4 · 729 independent stereo landmarks · Netlify research preview</div><div class="build-id" id="buildId"></div><div class="sub" id="gnmStatus">GNM model loads on first use</div><div class="sub" id="gnmFrameStatus"></div></div>
+    <div class="badges"><span class="pill" id="mainCamBadge">Main camera waiting</span><span class="pill" id="peerBadge">Camera B waiting</span><span class="pill" id="calBadge">Not calibrated</span></div>
+  </header>
+  <div class="main-grid">
+    <section class="left">
+      <div class="videos">
+        <div class="video-card"><div class="label">Camera A · Main</div><div class="hand-status warn" id="handAStatus">No face</div><video id="videoA" autoplay playsinline muted></video><canvas id="overlayA"></canvas></div>
+        <div class="video-card"><div class="label">Camera B · Joined by QR</div><div class="hand-status warn" id="handBStatus">No face</div><video id="videoB" autoplay playsinline muted></video><canvas id="overlayB"></canvas></div>
+        <div class="record-box"><b>Dataset recorder</b><div class="cal-actions"><button class="btn ghost" id="startRecordBtn">Start recording</button><button class="btn ghost" id="stopRecordBtn" disabled>Stop recording</button><button class="btn ghost" id="downloadSessionBtn" disabled>Download session</button><label><input id="recordVideosCheck" type="checkbox"> Include Camera A + B videos</label></div><span id="recordingStatus">Recorder idle</span></div>
+      </div>
+      <div class="panel controls">
+        <div class="source-box">
+          <div class="source-head"><div><b>Input source</b><span id="sourceModeHint">Live cameras use the existing Camera A + Camera B workflow.</span></div><div class="source-switch"><button class="btn active" id="liveModeBtn">Live</button><button class="btn" id="videoModeBtn">Upload synced videos</button></div></div>
+          <div class="experiment-options" id="experimentOptions">
+            <div class="experiment-options-head"><b>Test options · v1.1.24</b><span>Defaults reproduce v1.1.22</span></div>
+            <label><input id="filteredCalibrationToggle" type="checkbox" checked><span><b>Filtered calibration</b><small>ON = current v1.1.22 filtered calibration landmarks · OFF = raw landmarks</small></span></label>
+            <label><input id="cameraBPreviewToggle" type="checkbox" checked><span><b>Camera B video preview</b><small>OFF = landmarks only from Camera B; tracking still runs locally on Camera B</small></span></label>
+            
+          </div>
+          <div id="videoUploadPanel" class="video-upload hidden">
+            <label class="upload-field"><span>Video A</span><input id="videoAFile" type="file" accept="video/*"></label>
+            <label class="upload-field"><span>Video B</span><input id="videoBFile" type="file" accept="video/*"></label>
+            <div class="video-playback">
+              <button class="btn green" id="videoPlayPauseBtn" disabled>Play</button>
+              <button class="btn ghost" id="videoRestartBtn" disabled>Restart</button>
+              <label>Speed <select id="videoSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+              <span id="videoSyncStatus">Choose both videos. They will start together and loop together. Space = play/pause.</span>
+            </div>
+          </div>
+        </div>
+        <div class="qr-wrap" id="liveSetupPanel">
+          <div class="qr"><img id="qr" alt="Join Camera B"></div>
+          <div><div class="instructions"><b>1.</b> Start Camera A. <b>2.</b> Scan the QR with Camera B. <b>3.</b> Put your face where both cameras see it. <b>4.</b> Keep both cameras fixed roughly 60°–100° apart. Translate the face through the shared volume and deliberately tilt/rotate the head out of plane.</div><div class="link" id="joinLink">Preparing room…</div></div>
+        </div>
+        <div class="cal-actions" id="mainActions"><button class="btn green" id="startMainBtn">Start Camera A</button><button class="btn primary" id="calibrateBtn" disabled>Start calibration</button><button class="btn stop hidden" id="finishCalBtn">Finish now</button><button class="btn ghost" id="resetCalBtn" disabled>Reset calibration</button><button class="btn ghost" id="copyBtn">Copy Camera B link</button><button class="btn ghost" id="debugExportBtn">Download calibration debug JSON</button></div>
+        <div class="cue" id="calCue">Start both cameras, then show the same face to both.</div>
+        <div class="cal-dashboard">
+          <div class="cal-card">
+            <div class="lock-banner" id="intrinsicsBanner">V7 rule: camera intrinsics are fixed before calibration. PoseIQ does not optimise focal length from the moving face.</div><div class="profile-grid"><div class="profile-card"><h3>Camera A intrinsics</h3><label>Diagonal FOV (degrees)<input id="fovAInput" type="number" min="35" max="120" step="0.1" value="74"></label></div><div class="profile-card"><h3>Camera B intrinsics</h3><label>Diagonal FOV (degrees)<input id="fovBInput" type="number" min="35" max="120" step="0.1" value="74"></label></div></div><div class="v7-grid"><div class="v7-light warn" id="lightIntrinsics"><b>Intrinsics</b><span>READY</span></div><div class="v7-light bad" id="lightEpipolar"><b>Epipolar</b><span>WAITING</span></div><div class="v7-light bad" id="lightReproj"><b>Reprojection</b><span>WAITING</span></div><div class="v7-light bad" id="lightRig"><b>Rig pose</b><span>WAITING</span></div><div class="v7-light bad" id="lightBone"><b>Depth geometry</b><span>WAITING</span></div></div><h3>Calibration coverage</h3>
+            <div class="checklist">
+              <div class="check"><label>Left / right</label><div class="mini"><i id="covXBar"></i></div><output id="covXOut">0%</output></div>
+              <div class="check"><label>Up / down</label><div class="mini"><i id="covYBar"></i></div><output id="covYOut">0%</output></div>
+              <div class="check"><label>Near / far</label><div class="mini"><i id="covZBar"></i></div><output id="covZOut">0%</output></div>
+              <div class="check"><label>Palm orientation</label><div class="mini"><i id="orientBar"></i></div><output id="orientOut">0%</output></div>
+              <div class="check"><label>Image coverage</label><div class="mini"><i id="covGridBar"></i></div><output id="covGridOut">0%</output></div>
+              <div class="check"><label>Synchronisation</label><div class="mini"><i id="syncBar"></i></div><output id="syncOut">0%</output></div>
+              <div class="check"><label>Geometry</label><div class="mini"><i id="geomBar"></i></div><output id="geomOut">0%</output></div>
+            </div>
+          </div>
+          <div class="cal-card" style="display:grid;grid-template-columns:105px 1fr;gap:10px;align-items:center">
+            <div class="quality-ring" id="qualityRing" data-kind="bad"><div class="quality-center"><b id="qualityValue">0</b><span id="qualityMode">READINESS</span></div></div>
+            <div class="legend"><b id="qualityLabel" style="font-size:14px;color:var(--danger)">RED · insufficient</b><br><span id="qualityExplain">Move slowly through the shared camera volume. Calibration finishes automatically after a stable green result.</span></div>
+          </div>
+        </div>
+        <div class="diag-grid"><div class="diag"><b id="pairCount">0</b><span>ACCEPTED PAIRS</span></div><div class="diag"><b id="rejectCount">0</b><span>REJECTED PAIRS</span></div><div class="diag"><b id="corrCount">0</b><span>CORRESPONDENCES</span></div><div class="diag"><b id="syncReadout">--</b><span>CLOCK / RTT</span></div><div class="diag"><b id="pairDelta">--</b><span>PAIR ΔT</span></div><div class="diag"><b id="latencyMode">LITE</b><span>LIVE PATH</span></div><div class="diag"><b id="epiReadout">--</b><span>EPIPOLAR FIT</span></div><div class="diag"><b id="reprojReadout">--</b><span>MEDIAN REPROJ</span></div><div class="diag"><b id="baselineReadout">--</b><span>TRIANGULATION ANGLE</span></div><div class="diag"><b id="rigAngleReadout">--</b><span>CAMERA RIG ANGLE</span></div><div class="diag"><b id="refineReadout">--</b><span>REFINED REPROJ</span></div><div class="diag"><b id="modelReadout">--</b><span>3D STATUS</span></div></div>
+
+        <div class="diag-grid"><div class="diag"><b id="trackAReadout">--</b><span>CAMERA A LANDMARKS</span></div><div class="diag"><b id="trackBReadout">--</b><span>CAMERA B LANDMARKS</span></div><div class="diag"><b id="stereoHzReadout">--</b><span>STEREO PAIRS</span></div></div>
+
+        <div class="gate-panel"><b>Independent diagnostics</b><div class="gate-list" id="gateList">CONNECTION WAIT - start Camera A and connect Camera B.</div></div>
+
+        <div class="metric-box metric-scale-box">
+          <details class="metric-config">
+            <summary><span><b>1 · Set scale</b><small>Known distance → metric 3D</small></span><span class="metric-chevron">⌄</span></summary>
+            <div class="metric-config-body">
+              <div class="metric-row">
+                <div class="metric-field"><label>Scale point A</label><select id="scalePointA"><option value="-1">Choose landmark</option></select></div>
+                <div class="metric-field"><label>Scale point B</label><select id="scalePointB"><option value="-1">Choose landmark</option></select></div>
+                <div class="metric-field"><label>Known distance, mm</label><input id="knownLenMm" type="number" min="10" max="500" step="0.1" value="100.0"></div>
+                <button class="btn primary" id="setScaleBtn" disabled>Set scale</button>
+              </div>
+            </div>
+          </details>
+          <div class="metric-status metric-scale-status">
+            <span>Scale</span><b id="scaleStatus">Step 1: finish calibration</b>
+            <span id="metricDistance">Scale reference: --</span>
+            <span id="boneStatus">Depth geometry: waiting</span>
+          </div>
+        </div>
+        <div class="metric-box metric-measure-box" id="lengthTestBox">
+          <details class="metric-config">
+            <summary><span><b>2 · Measure</b><small>Choose landmarks + optional target</small></span><span class="metric-chevron">⌄</span></summary>
+            <div class="metric-config-body">
+              <div class="metric-row">
+                <div class="metric-field"><label>Point A</label><select id="lengthPointA"><option value="-1">Choose landmark</option></select></div>
+                <div class="metric-field"><label>Point B</label><select id="lengthPointB"><option value="-1">Choose landmark</option></select></div>
+                <div class="metric-field metric-target-field"><label>Target, mm</label><input id="lengthTargetMm" type="number" min="10" max="500" step="0.1" value="100.0"></div>
+              </div>
+            </div>
+          </details>
+          <div class="metric-status metric-live-status">
+            <div class="metric-live-head"><span>Live distance</span><span id="lengthTestError">Error: --</span></div>
+            <b id="lengthTestDistance" class="length-value">Distance: --</b>
+            <div class="length-gauge" id="lengthGauge" aria-label="Target versus measured length">
+              <div class="length-gauge-track"><i id="lengthGaugeError"></i><b id="lengthGaugeTarget"></b><em id="lengthGaugeMeasured"></em></div>
+              <div class="length-gauge-labels"><span id="lengthGaugeLow">--</span><strong id="lengthGaugeCenter">Target --</strong><span id="lengthGaugeHigh">--</span></div>
+            </div>
+            <span id="lengthStats">Running mean ± SD: --</span>
+            <span id="lengthTestCue">Lock metric scale first.</span>
+          </div>
+        </div>
+        <section class="joint-rom-box" id="jointRomBox" aria-labelledby="jointRomTitle">
+          <div class="joint-rom-head">
+            <div><b id="jointRomTitle">Joint ROM</b><small>Live 3D angles · °</small></div>
+            <div class="joint-rom-actions"><button class="btn primary" id="jointRomSnapshotBtn" type="button" disabled>Save angles</button><button class="btn ghost" id="jointRomExportBtn" type="button" disabled>Export CSV</button></div>
+          </div>
+          <div class="joint-rom-table-wrap">
+            <table class="joint-rom-table" aria-label="Hidden legacy joint-angle panel">
+              <thead><tr><th>Joint</th><th>Thumb</th><th>Index</th><th>Middle</th><th>Ring</th><th>Little</th></tr></thead>
+              <tbody>
+                <tr><th>MCP</th><td data-rom="thumb-mcp">--</td><td data-rom="index-mcp">--</td><td data-rom="middle-mcp">--</td><td data-rom="ring-mcp">--</td><td data-rom="little-mcp">--</td></tr>
+                <tr><th>PIP</th><td data-rom="thumb-ip" title="Thumb IP joint">IP --</td><td data-rom="index-pip">--</td><td data-rom="middle-pip">--</td><td data-rom="ring-pip">--</td><td data-rom="little-pip">--</td></tr>
+                <tr><th>DIP</th><td class="joint-rom-na" title="The thumb has no DIP joint">—</td><td data-rom="index-dip">--</td><td data-rom="middle-dip">--</td><td data-rom="ring-dip">--</td><td data-rom="little-dip">--</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="joint-rom-foot"><span id="jointRomStatus">Waiting for reconstructed 3D face.</span><span id="jointRomSnapshotCount">0 saved</span></div>
+          <div class="joint-rom-snapshot-help"><b>Snapshot = angle values + time</b> · not an image. <span class="joint-rom-test-hint">Index PIP: straight ≈ 0° · right angle ≈ 90°.</span></div>
+          <div class="joint-rom-history" id="jointRomHistory" aria-live="polite"><span>No snapshots yet.</span></div>
+          <div class="joint-rom-note">Prototype measurement view. Thumb uses MCP + IP. Angles are derived from PoseIQ reconstructed 3D segments and are not yet externally validated against clinical goniometry.</div>
+        </section>
+        <div class="refine-card" id="refineStatus">Refinement keeps intrinsics fixed and optimises only relative pose using reprojection alone; no rigid facial tissue assumption. Target: median reprojection &lt; 3 px.</div>
+        <div class="progress"><i id="calProgress"></i></div>
+      </div>
+    </section>
+    <section class="right">
+      <div class="panel three-wrap" id="threeWrap">
+        <div class="inspector-tools">
+          <button class="btn" data-view="perspective">Perspective</button>
+          <button class="btn" data-view="front">Front</button>
+          <button class="btn" data-view="side">Side</button>
+          <button class="btn" data-view="top">Top</button>
+          <button class="btn" id="resetViewBtn">Reset view</button>
+          <button class="btn" id="recenter3DBtn">Recenter 3D</button>
+          <button class="btn" id="toggleRigBtn">Hide cameras</button>
+          <button class="btn" id="clearTrailBtn">Clear trail</button>
+          <button class="btn" id="freezeTrailBtn">Show trail</button>
+        </div>
+        <div class="axis-key">X red · Y green · Z blue<br><span id="rigAngleOverlay">Rig angle --</span><br><span id="renderStatus">World waiting</span></div>
+        <details class="dir-disclosure">
+          <summary>Directional controls</summary>
+        <div class="dir-panel">
+          <b>Directional validation trail</b>
+          <div class="dir-tools"><button class="btn" data-dir="lr">LEFT / RIGHT</button><button class="btn" data-dir="ud">UP / DOWN</button><button class="btn" data-dir="depth">TOWARD / AWAY</button><button class="btn" id="dirClearBtn">Clear</button></div>
+          <div class="dir-status" id="directionStatus">Clear the trail, choose a motion, then inspect the 3D path. PoseIQ does not auto-claim direction accuracy.</div>
+        </div>
+        </details>
+        <div class="live-badge warn" id="live3dBadge">3D waiting</div>
+        <div class="three-help">Left-drag orbit · right-drag pan · wheel zoom · trajectory shows face-centroid motion</div>
+      </div>
+      <div class="panel log" id="log"></div>
+    </section>
+  </div>
+</div>
+
+<div id="cameraApp" class="camera-only hidden">
+  <video id="videoRemote" autoplay playsinline muted></video><canvas id="overlayRemote"></canvas>
+  <div class="camera-ui"><div class="card-lite"><b id="remoteStatus">Waiting</b><div id="remoteDetail" class="sub">Open Camera B</div></div><button class="btn ghost" id="flipRemoteBtn" disabled>Flip camera</button></div>
+  <div class="camera-bottom"><div class="card-lite" id="remoteCue">Keep your face visible to both cameras.</div><button class="btn danger" id="endRemoteBtn" disabled>End</button></div>
+</div>
+
+<div id="startOverlay" class="start-overlay hidden"><div class="setup"><h1>PoseIQ Camera B</h1><p>This device sends PoseIQ face-tracking landmarks and an optional camera preview to the main PoseIQ device. No microphone.</p><p id="startProgress" aria-live="polite">Ready to join Camera A.</p><div id="startError" class="errorbox hidden" role="alert"></div><div class="row" style="justify-content:center"><button class="btn green" id="startRemoteBtn">Start rear camera</button><button class="btn ghost" id="startRemoteFrontBtn">Use front camera</button><button class="btn ghost hidden" id="cancelRemoteStartBtn" type="button">Cancel / retry</button></div></div></div>
+
+<script>
+if(new URLSearchParams(location.search).get('role')==='camera'){
+  document.getElementById('startOverlay').classList.remove('hidden');
+  document.getElementById('cameraApp').classList.remove('hidden');
+  document.getElementById('startProgress').textContent='Loading Camera B connection libraries…';
+  for(const id of ['startRemoteBtn','startRemoteFrontBtn'])document.getElementById(id).disabled=true;
+  window.addEventListener('error',e=>{
+    const src=e.target?.src;
+    if(document.getElementById('startOverlay').classList.contains('hidden')||(!src&&!e.message))return;
+    const el=document.getElementById('startError');
+    el.textContent='Startup error: '+(e.message||src);el.classList.remove('hidden');
+  },true);
+}
+</script>
+<script src="src/00-core.js?v=2.1.0"></script>
+<script src="src/10-inference.js?v=2.1.0"></script>
+<script src="src/20-roi.js?v=2.1.0"></script>
+<script src="js/gnm-topology.js?v=2.1.0"></script>
+<script src="js/gnm-tracker.js?v=2.1.0"></script>
+<script src="js/config.js?v=2.1.0"></script>
+<script src="js/dependencies.js?v=2.1.0"></script>
+<script src="js/utils.js?v=2.1.0"></script>
+<script src="js/state.js?v=2.1.0"></script>
+<script src="js/experiment-options.js?v=2.1.0"></script>
+<script src="js/session.js?v=2.1.0"></script>
+<script src="js/recording.js?v=2.1.0"></script>
+<script src="js/peer.js?v=2.1.0"></script>
+<script src="js/video-source.js?v=2.1.0"></script>
+<script src="js/poseiq-tracking.js?v=2.1.0"></script>
+<script src="js/timing.js?v=2.1.0"></script>
+<script src="js/diagnostics.js?v=2.1.0"></script>
+<script src="js/ui.js?v=2.1.0"></script>
+<script src="js/geometry.js?v=2.1.0"></script>
+<script src="js/calibration.js?v=2.1.0"></script>
+<script src="js/remote-calibration.js?v=2.1.0"></script>
+<script src="js/metric.js?v=2.1.0"></script>
+<script src="js/replay.js?v=2.1.0"></script>
+<script src="js/three-view.js?v=2.1.0"></script>
+<script src="js/camera.js?v=2.1.0"></script>
+<script src="js/face-cad.js?v=2.1.0"></script>
+<script>for(const id of ["scalePointA","scalePointB","lengthPointA","lengthPointB"]){const e=document.getElementById(id);for(let i=0;i<LANDMARK_COUNT;i++){e.add(new Option(i+" · GNM vertex "+GNM_VERTEX_IDS[i],i))}}</script>
+<script src="js/main.js?v=2.1.0"></script>
+<script src="js/ui-polish.js?v=2.1.0"></script>
+<script src="js/camera-a-choice.js?v=2.1.0"></script>
+<script src="js/ui-state.js?v=2.1.0"></script>
+<script src="js/working-area-guide.js?v=2.1.0"></script>
+
+
+</body>
+</html>

@@ -1,0 +1,92 @@
+/* PoseIQ Hand 3D v1.1.21 - compact Joint ROM dock + inspect overlay.
+   UI-only refinement. No camera, calibration, reconstruction, scale,
+   recording, distance measurement, or joint-angle math changes. */
+
+#mainApp .joint-rom-box{display:none}
+#mainApp.ux-mode-measure .joint-rom-box{
+  display:grid!important;pointer-events:auto;grid-column:1/-1;grid-row:auto;
+  grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;
+  min-width:0;padding:4px 6px;border:1px solid rgba(52,64,71,.72);border-radius:9px;
+  background:rgba(9,13,15,.94);backdrop-filter:blur(12px);color:#e9eef0;
+}
+
+/* One tight header line. */
+#mainApp .joint-rom-head{display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1/-1;min-height:24px}
+#mainApp .joint-rom-head>div:first-child{display:flex;align-items:baseline;gap:6px;min-width:0}
+#mainApp .joint-rom-head b{font-size:9px;white-space:nowrap}
+#mainApp .joint-rom-head small{font-size:6.5px;color:#718087;white-space:nowrap}
+#mainApp .joint-rom-actions{display:flex;gap:4px;flex-wrap:nowrap;justify-content:flex-end}
+#mainApp .joint-rom-actions .btn{min-height:24px;padding:3px 7px;font-size:6.5px;white-space:nowrap;border-radius:7px}
+
+/* Dense measurement matrix. Keep all 14 values visible without owning the page. */
+#mainApp .joint-rom-table-wrap{grid-column:1/-1;overflow-x:auto;border:1px solid #242d32;border-radius:7px;background:#080c0e}
+#mainApp .joint-rom-table{width:100%;min-width:530px;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+#mainApp .joint-rom-table th,#mainApp .joint-rom-table td{height:20px;padding:1px 5px;border-right:1px solid #20282d;border-bottom:1px solid #20282d;text-align:center;white-space:nowrap;line-height:1}
+#mainApp .joint-rom-table th:last-child,#mainApp .joint-rom-table td:last-child{border-right:0}
+#mainApp .joint-rom-table tbody tr:last-child th,#mainApp .joint-rom-table tbody tr:last-child td{border-bottom:0}
+#mainApp .joint-rom-table thead th{height:18px;font-size:6px;color:#8d999f;background:#0d1215;font-weight:800}
+#mainApp .joint-rom-table tbody th{width:54px;color:#9ba7ad;background:#0b1012;font-size:6px}
+#mainApp .joint-rom-table td{color:#eef3f5;font-size:8.5px;font-weight:850}
+#mainApp .joint-rom-table td[data-valid="false"]{color:#4f5c62;font-weight:650;cursor:help}
+#mainApp .joint-rom-na{color:#48545a!important;font-weight:650!important}
+
+/* Only one status line remains visible under the matrix. */
+#mainApp .joint-rom-foot{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;color:#77858b;font-size:6px;line-height:1.15;min-height:10px;padding:1px 1px 0}
+#mainApp .joint-rom-snapshot-help{grid-column:1/-1;margin:0;padding:2px 4px;border:0;background:transparent;color:#68767c;font-size:5.8px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mainApp .joint-rom-snapshot-help b{font-size:inherit;color:#aeb9bd;font-weight:700}
+#mainApp .joint-rom-test-hint{margin-left:6px;color:#65737a}
+
+/* History still exists and snapshots still accumulate/export, but do not consume
+   workspace height. Count is already shown in the status line. */
+#mainApp .joint-rom-history{display:none!important}
+#mainApp .joint-rom-note{display:none!important}
+
+/* The ROM dock remains a normal-flow control row, above the workspace. */
+#mainApp.ux-mode-measure .controls,#mainApp.ux-advanced-open.ux-mode-measure .controls{grid-auto-flow:row}
+#mainApp.ux-mode-measure .joint-rom-box{grid-column:1/-1}
+
+@media(min-width:1440px){
+  #mainApp.ux-mode-measure .joint-rom-box{grid-column:1/-1;grid-row:2}
+}
+@media(max-width:820px){
+  #mainApp.ux-mode-measure .joint-rom-box{grid-column:1;grid-row:auto;padding:4px 5px}
+  #mainApp .joint-rom-test-hint{display:none}
+}
+@media(max-width:520px){
+  #mainApp .joint-rom-head{align-items:center}
+  #mainApp .joint-rom-head small{display:none}
+  #mainApp .joint-rom-actions{gap:3px}
+  #mainApp .joint-rom-actions .btn{padding:3px 6px}
+  #mainApp .joint-rom-table th,#mainApp .joint-rom-table td{padding:1px 4px}
+  #mainApp .joint-rom-snapshot-help{display:none}
+}
+
+
+/* v1.1.21 inspection affordance: visual only. */
+#mainApp .joint-rom-table td[data-valid="true"]{cursor:pointer;transition:background .12s ease,color .12s ease,box-shadow .12s ease}
+#mainApp .joint-rom-table td[data-valid="true"]:hover{background:rgba(67,239,186,.08)}
+#mainApp .joint-rom-table td.joint-rom-selected{background:rgba(67,239,186,.14);color:#dffef3;box-shadow:inset 0 0 0 1px rgba(67,239,186,.55)}
+#mainApp .joint-rom-inspect-badge{position:absolute;z-index:8;left:12px;top:12px;display:grid;grid-template-columns:auto auto auto;align-items:baseline;gap:2px 8px;max-width:min(520px,calc(100% - 24px));padding:7px 9px;border:1px solid rgba(67,239,186,.35);border-radius:10px;background:rgba(6,11,13,.88);backdrop-filter:blur(10px);pointer-events:none;font-variant-numeric:tabular-nums}
+#mainApp .joint-rom-inspect-badge[hidden]{display:none!important}
+#mainApp .joint-rom-inspect-badge b{font-size:10px;color:#f2f7f8}
+#mainApp .joint-rom-inspect-badge span{font-size:8px;color:#94a4aa}
+#mainApp .joint-rom-inspect-badge strong{font-size:13px;color:#43efba}
+#mainApp .joint-rom-inspect-badge em{grid-column:1/-1;font-size:7px;color:#ffd166;font-style:normal}
+#mainApp .joint-rom-inspect-badge small{grid-column:1/-1;font-size:7px;color:#728087}
+@media(max-width:820px){#mainApp .joint-rom-inspect-badge{left:8px;top:8px;max-width:calc(100% - 16px)}}
+
+/* v1.1.22: keep ROM visible, but make it a low-profile instrument strip so the
+   cameras and 3D stage stay primary. UI only. */
+#mainApp.ux-mode-measure .joint-rom-box{
+  grid-column:1/-1;grid-row:2;
+  padding:3px 5px;gap:2px 7px;border-radius:8px;
+}
+#mainApp .joint-rom-head{min-height:21px}
+#mainApp .joint-rom-head b{font-size:8.5px}
+#mainApp .joint-rom-head small{font-size:6px}
+#mainApp .joint-rom-actions .btn{min-height:22px;padding:2px 6px;font-size:6.2px}
+#mainApp .joint-rom-table thead th{height:16px}
+#mainApp .joint-rom-table th,#mainApp .joint-rom-table td{height:18px;padding:1px 4px}
+#mainApp .joint-rom-table td{font-size:8px}
+#mainApp .joint-rom-foot{min-height:8px;padding-top:0}
+#mainApp .joint-rom-snapshot-help{padding:1px 3px;font-size:5.5px}

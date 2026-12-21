@@ -1,0 +1,20 @@
+const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const ROOT=path.resolve(__dirname,'..');
+const BASE='/mnt/data/phonefix';
+const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const assert=(x,m)=>{if(!x)throw new Error(m)};
+const baseJs=fs.readdirSync(path.join(BASE,'js')).filter(f=>f.endsWith('.js')).sort();
+for(const f of baseJs){assert(sha(path.join(BASE,'js',f))===sha(path.join(ROOT,'js',f)),`frozen runtime changed: ${f}`)}
+const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+assert(html.includes('<script src="js/camera-a-choice.js"></script>'),'Camera A choice module missing');
+assert(html.indexOf('js/ui-polish.js')<html.indexOf('js/camera-a-choice.js'),'Camera A choice must load after frozen app/UI initialization');
+const mod=fs.readFileSync(path.join(ROOT,'js','camera-a-choice.js'),'utf8');
+for(const forbidden of ['new Peer(','rPeer','rConn','startCalibration(','finishCalibration(','calPairs','triang','metricScale','makeHands(']) assert(!mod.includes(forbidden),`camera module touched forbidden subsystem: ${forbidden}`);
+assert(mod.includes("POSEIQ_MAIN_FACING='user'"),'Camera A must default front');
+assert(mod.includes("video.id==='videoA'"),'Camera override must be scoped to Camera A only');
+assert(mod.includes("switchRunningCamera('environment')"),'Rear switch missing');
+assert(mod.includes("switchRunningCamera('user')"),'Front switch missing');
+const css=fs.readFileSync(path.join(ROOT,'css','product-ui.css'),'utf8');
+assert(css.includes('@media(max-width:700px)'),'phone breakpoint missing');
+assert(css.includes('.main-camera-facing'),'Camera A selector styling missing');
+console.log(`PASS phone product regression: ${baseJs.length} frozen JS files unchanged; Camera A front/rear isolated; phone breakpoint present`);

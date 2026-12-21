@@ -1,0 +1,100 @@
+/* GLR v4 adapter for the original Face3D tracker callback contract.
+ * BlazeFace detects an ROI only; both cameras independently run the same GLR model.
+ * Model Z is deliberately not used: 3D derives exclusively from stereo rays. */
+let gnmRuntime=null,gnmInit=null,gnmQueue=Promise.resolve(),gnmDetector=null;
+const GNM_SCHEMA='google.glr-v4.729';
+function gnmStatus(msg){const el=document.getElementById('gnmStatus');if(el)el.textContent=msg;if(typeof ROLE!=='undefined'&&ROLE==='camera'){const r=document.getElementById('remoteDetail'),p=document.getElementById('startProgress');if(r)r.textContent=msg;if(p)p.textContent=msg}console.log('[Face3D GNM]',msg)}
+async function initGNM(){
+  if(gnmRuntime)return gnmRuntime;
+  if(gnmInit)return gnmInit;
+  gnmInit=(async()=>{
+    if(!navigator.gpu||!isSecureContext)throw Error('Use current Chrome/Edge with WebGPU and hardware acceleration (localhost or trusted HTTPS).');
+    gnmStatus('Checking GNM deployment files…');
+    if(!globalThis.crossOriginIsolated)console.warn('[Face3D GNM] Isolation headers missing. Check /_headers and open the Netlify URL directly (not an iframe).');
+    await Promise.all([
+      ['litert/dist/index.js', null, /javascript|ecmascript/i],
+      ['litert/wasm-utils/index.js', null, /javascript|ecmascript/i],
+      ['litert/wasm/litert_wasm_jspi_internal.js', null, /javascript|ecmascript/i],
+      ['litert/wasm/litert_wasm_jspi_internal.wasm',12561552,null],
+      ['mediapipe/vision_bundle.mjs',null,/javascript|ecmascript/i],
+      ['mediapipe/wasm/vision_wasm_internal.js',null,/javascript|ecmascript/i],
+      ['mediapipe/wasm/vision_wasm_internal.wasm',9423986,null],
+      ['mediapipe/blaze_face_short_range.tflite',229746,null]
+    ].map(async ([path,size,mime])=>{
+      const url=PoseIQ.vendorUrl(path);
+      const res=await fetch(url,{method:'HEAD',cache:'no-cache'});
+      if(!res.ok)throw Error('Deployment file '+path+' returned HTTP '+res.status+'; redeploy the full ZIP.');
+      const type=res.headers.get('Content-Type')||'';
+      if(type.includes('text/html')||(mime&&!mime.test(type)))throw Error('Incorrect MIME for '+path+': '+type);
+      const n=res.headers.get('Content-Length');
+      if(size&&n&&Number(n)!==size&&!res.headers.get('Content-Encoding'))throw Error('Incomplete deployment file '+path);
+    }));
+    gnmStatus('Loading bundled GNM model (33 MB)…');
+    const r=await fetch(PoseIQ.vendorUrl('models/glr_adjx_fixed.tflite'));
+    if(!r.ok)throw Error('Model HTTP '+r.status);
+    const bytes=await r.arrayBuffer();
+    if(bytes.byteLength!==33359480||String.fromCharCode(...new Uint8Array(bytes,4,4))!=='TFL3')throw Error('Incorrect GNM model file');
+    const runtime=PoseIQ.createRuntime('webgpu',{},s=>gnmStatus(s));
+    try{
+      gnmStatus('Compiling WebGPU model…');await runtime.load(bytes);
+      const warm=await runtime.infer(new Uint8Array(448*448*3).fill(128));
+      gnmStatus('Loading face ROI detector…');
+      const vision=await import(PoseIQ.vendorUrl('mediapipe/vision_bundle.mjs'));
+      const files=await vision.FilesetResolver.forVisionTasks(PoseIQ.vendorUrl('mediapipe/wasm'));
+      gnmDetector=await vision.FaceDetector.createFromOptions(files,{baseOptions:{modelAssetPath:PoseIQ.vendorUrl('mediapipe/blaze_face_short_range.tflite'),delegate:'CPU'},runningMode:'IMAGE',minDetectionConfidence:.35});
+      gnmRuntime=runtime;
+      gnmStatus('GNM ready · 729 landmarks · '+(runtime.info.isFullyAccelerated===true?'WebGPU fully delegated':runtime.info.isFullyAccelerated===false?'WebGPU with non-GPU operations':'WebGPU delegation unverified')+' · warmup '+warm.inferMs.toFixed(0)+' ms');
+      return runtime;
+    }catch(e){runtime.close();throw e}
+  })();
+  try{return await gnmInit}catch(e){gnmStatus('GNM failed: '+e.message);throw e}finally{gnmInit=null}
+}
+function gnmQuantile(a,q){const s=Array.from(a).filter(Number.isFinite).sort((a,b)=>a-b);return s.length?s[Math.floor(q*(s.length-1))]:NaN}
+function gnmMapOutput(out,roi,w,h){
+  if(!out?.xy||out.xy.length!==1458||out?.variance?.length!==729||!w||!h||!(roi.side>0))return null;
+  const xs=[],ys=[],points=[];
+  for(let i=0;i<729;i++){
+    const u=out.xy[2*i],v=out.xy[2*i+1],variance=out.variance[i];
+    if(!Number.isFinite(u)||!Number.isFinite(v)||!Number.isFinite(variance)||variance<0)return null;
+    xs.push(u);ys.push(v);
+    points.push({x:(roi.x+u*roi.side/448)/w,y:(roi.y+v*roi.side/448)/h,z:0,sigma:Math.sqrt(variance),sigmaPx:Math.sqrt(variance)*roi.side/448});
+  }
+  const sx=gnmQuantile(xs,.95)-gnmQuantile(xs,.05),sy=gnmQuantile(ys,.95)-gnmQuantile(ys,.05);
+  if(sx<20||sy<20||sx<.30*sy||sy<.15*sx)return null;
+  return points;
+}
+function makeGNMTracker(callback){
+  const frame=document.createElement('canvas'),crop=document.createElement('canvas');
+  crop.width=crop.height=448;
+  const fctx=frame.getContext('2d',{alpha:false}),ctx=crop.getContext('2d',{alpha:false,willReadFrequently:true}),rgb=new Uint8Array(448*448*3);
+  let closed=false;
+  return {
+    async send({image}){
+      if(closed)return;
+      const w=image.videoWidth||image.naturalWidth||image.width,h=image.videoHeight||image.naturalHeight||image.height;
+      if(!w||!h){callback({multiFaceLandmarks:[]});return}
+      if(frame.width!==w)frame.width=w;if(frame.height!==h)frame.height=h;
+      // Freeze pixels synchronously at the captured timestamp, before asynchronous work.
+      fctx.drawImage(image,0,0,w,h);
+      const task=async()=>{
+        if(closed)return;
+        const runtime=await initGNM();if(closed)return;
+        const det=gnmDetector.detect(frame)?.detections?.[0];
+        if(!det?.boundingBox){callback({multiFaceLandmarks:[]});return}
+        const b=det.boundingBox,roi=PoseIQ.expandBoxToRoi({x:b.originX,y:b.originY,w:b.width,h:b.height},1.5);
+        const d=PoseIQ.roiDrawParams(roi,w,h,448);
+        if(!d||roi.side<40){callback({multiFaceLandmarks:[]});return}
+        ctx.fillStyle='#000';ctx.fillRect(0,0,448,448);
+        ctx.drawImage(frame,d.sx,d.sy,d.sw,d.sh,d.dx,d.dy,d.dw,d.dh);
+        PoseIQ.rgbaToRgb(ctx.getImageData(0,0,448,448).data,rgb);
+        let out;try{out=await runtime.infer(rgb)}catch(e){if(/timed out|worker stopped/i.test(e.message)){runtime.close();gnmRuntime=null;gnmDetector?.close?.();gnmDetector=null}throw e}if(closed)return;
+        const points=gnmMapOutput(out,roi,w,h);
+        callback({multiFaceLandmarks:points?[points]:[]});
+        const el=document.getElementById('gnmFrameStatus');
+        if(el)el.textContent=points?'Last inference '+out.inferMs.toFixed(0)+' ms · median predicted σ '+gnmQuantile(points.map(p=>p.sigma),.5).toFixed(1)+' crop px':'Rejected invalid/collapsed model output';
+      };
+      const job=gnmQueue.then(task);gnmQueue=job.catch(()=>{});return job;
+    },
+    close(){closed=true}
+  };
+}

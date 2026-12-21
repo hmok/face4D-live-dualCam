@@ -1,0 +1,837 @@
+/* PoseIQ Hand 3D locked presentation-state layer.
+   Layout only. The working engine and original controls remain intact underneath. */
+
+#mainApp .ux-workflow{display:none!important}
+#mainApp.ux-state-machine{grid-template-rows:auto auto minmax(0,1fr)}
+#mainApp .ux-state-bar{
+  min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:8px 10px;border:1px solid #1e2529;border-radius:14px;background:#0b0f11;
+}
+#mainApp .ux-mode-nav{display:flex;align-items:center;gap:5px;min-width:0}
+#mainApp .ux-mode-tab{
+  appearance:none;border:1px solid transparent;background:transparent;color:#768188;border-radius:10px;
+  padding:7px 10px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:.18s ease;min-width:112px;text-align:left;
+}
+#mainApp .ux-mode-tab:hover:not(:disabled){background:#12181b;color:#dbe0e3}
+#mainApp .ux-mode-tab.active{background:#151c20;border-color:#2d373d;color:#fff}
+#mainApp .ux-mode-tab:disabled{opacity:.42;cursor:not-allowed}
+#mainApp .ux-mode-num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid #374149;font-size:8px;font-weight:900}
+#mainApp .ux-mode-tab.active .ux-mode-num{background:#1687ff;border-color:#1687ff;color:#fff}
+#mainApp .ux-mode-copy{display:grid;line-height:1.05}
+#mainApp .ux-mode-copy b{font-size:9px}
+#mainApp .ux-mode-copy small{font-size:7px;color:#647078;margin-top:3px}
+#mainApp .ux-health{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+#mainApp .ux-health-pill{display:grid;grid-template-columns:7px auto auto;align-items:center;gap:5px;padding:7px 8px;border:1px solid #252e33;background:#090c0e;border-radius:999px;font-size:7.5px;color:#7f8a91;white-space:nowrap}
+#mainApp .ux-health-pill b{font-size:7.5px;color:#aeb6bb}
+#mainApp .ux-health-dot{width:6px;height:6px;border-radius:50%;background:#59646b;box-shadow:0 0 0 3px rgba(89,100,107,.08)}
+#mainApp .ux-health-pill[data-state="good"] .ux-health-dot{background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.10)}
+#mainApp .ux-health-pill[data-state="warn"] .ux-health-dot{background:#f6c453;box-shadow:0 0 0 3px rgba(246,196,83,.10)}
+#mainApp .ux-health-pill[data-state="bad"] .ux-health-dot{background:#f36b78;box-shadow:0 0 0 3px rgba(243,107,120,.10)}
+
+#mainApp .ux-guidance{display:none;padding:11px 12px;border:1px solid #273137;border-radius:12px;background:linear-gradient(180deg,#10171a,#0b0f11);gap:3px}
+#mainApp .ux-guidance-kicker{font-size:7px;text-transform:uppercase;letter-spacing:.12em;color:#607078;font-weight:900}
+#mainApp .ux-guidance-main{font-size:12px;color:#eef2f3;line-height:1.25}
+#mainApp .ux-guidance-detail{font-size:8px;color:#839097;line-height:1.4}
+#mainApp .ux-continue-wrap{display:none}
+#mainApp .ux-continue-wrap.ready{display:block}
+#mainApp .ux-continue-btn{width:100%;font-size:10px;padding:11px 12px}
+
+#mainApp .ux-recovery{position:fixed;z-index:450;left:50%;bottom:18px;transform:translateX(-50%);width:min(620px,calc(100vw - 28px));display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:12px;border:1px solid #51452a;background:rgba(30,27,18,.94);backdrop-filter:blur(10px);box-shadow:0 14px 50px rgba(0,0,0,.34);font-size:9px;color:#e7d9ad}
+#mainApp .ux-recovery[hidden]{display:none!important}
+#mainApp .ux-recovery[data-kind="info"]{border-color:#26445b;background:rgba(14,27,37,.94);color:#bbd8eb}
+#mainApp .ux-recovery-icon{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);font-weight:900}
+
+/* ---------------- CONNECT ---------------- */
+#mainApp.ux-mode-connect .main-grid{grid-template-columns:minmax(300px,430px) minmax(420px,700px);justify-content:center;gap:18px;align-items:start}
+#mainApp.ux-mode-connect .controls{grid-column:1;grid-row:1;max-height:none;overflow:visible;padding:16px}
+#mainApp.ux-mode-connect .videos{grid-column:2;grid-row:1;grid-template-columns:1fr 1fr;grid-template-rows:260px;gap:12px}
+#mainApp.ux-mode-connect .video-card{height:260px;min-height:260px}
+#mainApp.ux-mode-connect .right{display:none}
+#mainApp.ux-mode-connect .controls>*{display:none!important}
+#mainApp.ux-mode-connect #liveSetupPanel,
+#mainApp.ux-mode-connect #mainActions,
+#mainApp.ux-mode-connect #calCue{display:flex!important}
+#mainApp.ux-mode-connect #liveSetupPanel{display:grid!important}
+#mainApp.ux-mode-connect #mainActions{gap:8px}
+#mainApp.ux-mode-connect #mainActions #resetCalBtn,
+#mainApp.ux-mode-connect #mainActions #debugExportBtn,
+#mainApp.ux-mode-connect #mainActions #finishCalBtn{display:none!important}
+#mainApp.ux-mode-connect #mainActions #copyBtn{flex:1 1 100%}
+#mainApp.ux-mode-connect #calibrateBtn{min-height:42px}
+#mainApp.ux-mode-connect .qr-wrap{grid-template-columns:118px 1fr;padding:14px;gap:13px}
+#mainApp.ux-mode-connect .qr{width:118px;height:118px}
+#mainApp.ux-mode-connect .instructions{font-size:10px;line-height:1.55}
+
+/* ---------------- CALIBRATE ---------------- */
+#mainApp.ux-mode-calibrate .ux-guidance{display:grid}
+#mainApp.ux-mode-calibrate .main-grid{grid-template-columns:300px minmax(520px,1fr) 230px;gap:12px;align-items:start}
+#mainApp.ux-mode-calibrate .controls{grid-column:1;grid-row:1;max-height:calc(100dvh - 160px);overflow:auto;padding:13px}
+#mainApp.ux-mode-calibrate .right{grid-column:2;grid-row:1;display:block;position:sticky;top:10px}
+#mainApp.ux-mode-calibrate .videos{grid-column:3;grid-row:1;grid-template-columns:1fr;grid-template-rows:repeat(2,150px);gap:8px}
+#mainApp.ux-mode-calibrate .video-card{height:150px;min-height:150px}
+#mainApp.ux-mode-calibrate .controls>*{display:none!important}
+#mainApp.ux-mode-calibrate #mainActions,
+#mainApp.ux-mode-calibrate #calCue,
+#mainApp.ux-mode-calibrate .cal-dashboard,
+#mainApp.ux-mode-calibrate .progress,
+#mainApp.ux-mode-calibrate .ux-guidance,
+#mainApp.ux-mode-calibrate .ux-continue-wrap{display:flex!important}
+#mainApp.ux-mode-calibrate .cal-dashboard{display:grid!important}
+#mainApp.ux-mode-calibrate .cal-dashboard>.cal-card:first-child{display:none!important}
+#mainApp.ux-mode-calibrate #mainActions #startMainBtn,
+#mainApp.ux-mode-calibrate #mainActions #copyBtn,
+#mainApp.ux-mode-calibrate #mainActions #debugExportBtn{display:none!important}
+#mainApp.ux-mode-calibrate .three-wrap{height:calc(100dvh - 170px);min-height:520px}
+#mainApp.ux-mode-calibrate .dir-panel{display:none}
+#mainApp.ux-mode-calibrate .inspector-tools{opacity:.78}
+#mainApp.ux-mode-calibrate .ux-continue-wrap:not(.ready){display:none!important}
+
+/* ---------------- MEASURE ---------------- */
+#mainApp.ux-mode-measure .main-grid{position:relative;grid-template-columns:1fr;min-height:calc(100dvh - 155px)}
+#mainApp.ux-mode-measure .right{grid-column:1;grid-row:1;display:block;position:relative;top:auto;min-width:0}
+#mainApp.ux-mode-measure .three-wrap{height:calc(100dvh - 160px);min-height:620px;border-radius:18px}
+#mainApp.ux-mode-measure .videos{position:absolute;z-index:25;right:14px;top:14px;width:190px;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(2,112px);gap:8px;pointer-events:auto}
+#mainApp.ux-mode-measure .video-card{height:112px;min-height:112px;border-radius:12px;background:#050708;box-shadow:0 10px 32px rgba(0,0,0,.24)}
+#mainApp.ux-mode-measure .video-card .label{font-size:7px;padding:6px 8px}
+#mainApp.ux-mode-measure .video-card .hand-status{font-size:6.5px;padding:4px 6px}
+#mainApp.ux-mode-measure .controls{position:absolute;z-index:24;left:14px;right:218px;bottom:14px;max-height:260px;overflow:auto;padding:0;background:transparent;border:0;box-shadow:none;display:grid;grid-template-columns:minmax(300px,1.3fr) minmax(260px,.9fr);gap:10px;pointer-events:none}
+#mainApp.ux-mode-measure .controls>*{display:none!important}
+#mainApp.ux-mode-measure .metric-box,
+#mainApp.ux-mode-measure #lengthTestBox,
+#mainApp.ux-mode-measure .record-box{display:grid!important;pointer-events:auto;background:rgba(8,12,14,.92);backdrop-filter:blur(10px);box-shadow:0 12px 35px rgba(0,0,0,.22)}
+#mainApp.ux-mode-measure .metric-box:first-of-type{grid-column:2;grid-row:1 / span 2}
+#mainApp.ux-mode-measure #lengthTestBox{grid-column:1;grid-row:1}
+#mainApp.ux-mode-measure .record-box{grid-column:1;grid-row:2;display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px}
+#mainApp.ux-mode-measure .record-box .cal-actions{display:flex;flex-wrap:wrap}
+#mainApp.ux-mode-measure .length-value{font-size:38px!important}
+#mainApp.ux-mode-measure .dir-panel{left:14px;bottom:286px;right:auto;max-width:420px}
+#mainApp.ux-mode-measure .three-help{bottom:14px;left:auto;right:220px}
+#mainApp.ux-mode-measure .live-badge{bottom:14px;right:14px}
+#mainApp.ux-mode-measure .axis-key{top:14px;right:218px}
+#mainApp.ux-mode-measure #log{display:none!important}
+
+/* Advanced is always a secondary engineering layer, never a new engine path. */
+#mainApp.ux-advanced-open.ux-mode-connect .source-box,
+#mainApp.ux-advanced-open.ux-mode-connect .diag-grid,
+#mainApp.ux-advanced-open.ux-mode-connect .gate-panel,
+#mainApp.ux-advanced-open.ux-mode-connect #refineStatus,
+#mainApp.ux-advanced-open.ux-mode-calibrate .source-box,
+#mainApp.ux-advanced-open.ux-mode-calibrate .diag-grid,
+#mainApp.ux-advanced-open.ux-mode-calibrate .gate-panel,
+#mainApp.ux-advanced-open.ux-mode-calibrate #refineStatus{
+  display:grid!important;
+}
+#mainApp.ux-advanced-open.ux-mode-calibrate .cal-dashboard>.cal-card:first-child{display:block!important}
+#mainApp.ux-advanced-open.ux-mode-connect .controls,
+#mainApp.ux-advanced-open.ux-mode-calibrate .controls{max-height:none}
+
+@media(max-width:1080px){
+  #mainApp.ux-mode-connect .main-grid{grid-template-columns:minmax(280px,380px) 1fr}
+  #mainApp.ux-mode-connect .videos{grid-template-rows:220px}
+  #mainApp.ux-mode-connect .video-card{height:220px;min-height:220px}
+  #mainApp.ux-mode-calibrate .main-grid{grid-template-columns:275px minmax(420px,1fr)}
+  #mainApp.ux-mode-calibrate .videos{grid-column:1/-1;grid-row:2;grid-template-columns:1fr 1fr;grid-template-rows:170px}
+  #mainApp.ux-mode-calibrate .video-card{height:170px;min-height:170px}
+}
+
+@media(max-width:820px){
+  #mainApp .ux-state-bar{align-items:flex-start;flex-direction:column;gap:8px;padding:8px}
+  #mainApp .ux-mode-nav{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  #mainApp .ux-mode-tab{min-width:0;padding:7px}
+  #mainApp .ux-mode-copy small{display:none}
+  #mainApp .ux-health{width:100%;justify-content:flex-start;overflow:auto}
+
+  #mainApp.ux-mode-connect .main-grid,
+  #mainApp.ux-mode-calibrate .main-grid{grid-template-columns:1fr;gap:10px}
+  #mainApp.ux-mode-connect .controls{grid-column:1;grid-row:1}
+  #mainApp.ux-mode-connect .videos{grid-column:1;grid-row:2;grid-template-columns:1fr 1fr;grid-template-rows:200px}
+  #mainApp.ux-mode-connect .video-card{height:200px;min-height:200px}
+  #mainApp.ux-mode-calibrate .right{grid-column:1;grid-row:1;position:relative;top:auto}
+  #mainApp.ux-mode-calibrate .controls{grid-column:1;grid-row:2;max-height:none}
+  #mainApp.ux-mode-calibrate .videos{grid-column:1;grid-row:3;grid-template-columns:1fr 1fr;grid-template-rows:170px}
+  #mainApp.ux-mode-calibrate .three-wrap{height:480px;min-height:480px}
+
+  #mainApp.ux-mode-measure .main-grid{display:flex;flex-direction:column;min-height:0}
+  #mainApp.ux-mode-measure .right{order:1;width:100%}
+  #mainApp.ux-mode-measure .three-wrap{height:56dvh;min-height:390px}
+  #mainApp.ux-mode-measure .videos{order:2;position:static;width:100%;grid-template-columns:1fr 1fr;grid-template-rows:160px;margin-top:10px}
+  #mainApp.ux-mode-measure .video-card{height:160px;min-height:160px}
+  #mainApp.ux-mode-measure .controls{order:3;position:static;width:100%;max-height:none;overflow:visible;display:grid;grid-template-columns:1fr;padding:0;margin-top:10px;pointer-events:auto}
+  #mainApp.ux-mode-measure .metric-box:first-of-type,
+  #mainApp.ux-mode-measure #lengthTestBox,
+  #mainApp.ux-mode-measure .record-box{grid-column:1;grid-row:auto}
+  #mainApp.ux-mode-measure .three-help{right:12px}
+  #mainApp.ux-mode-measure .axis-key{right:12px}
+  #mainApp.ux-mode-measure .dir-panel{display:none}
+}
+
+@media(max-width:590px){
+  #mainApp .ux-mode-tab{gap:5px}
+  #mainApp .ux-mode-num{width:20px;height:20px}
+  #mainApp .ux-mode-copy b{font-size:8px}
+  #mainApp .ux-health-pill{padding:6px 7px;font-size:7px}
+  #mainApp.ux-mode-connect .videos,
+  #mainApp.ux-mode-calibrate .videos,
+  #mainApp.ux-mode-measure .videos{grid-template-columns:1fr;grid-template-rows:repeat(2,190px)}
+  #mainApp.ux-mode-connect .video-card,
+  #mainApp.ux-mode-calibrate .video-card,
+  #mainApp.ux-mode-measure .video-card{height:190px;min-height:190px}
+  #mainApp.ux-mode-connect .qr-wrap{grid-template-columns:92px 1fr;padding:10px}
+  #mainApp.ux-mode-connect .qr{width:92px;height:92px}
+  #mainApp.ux-mode-calibrate .three-wrap{height:430px;min-height:430px}
+  #mainApp.ux-mode-measure .three-wrap{height:52dvh;min-height:370px}
+  #mainApp.ux-mode-measure .length-value{font-size:34px!important}
+}
+
+/* Measure-mode Advanced drawer: exposes the existing diagnostics without altering them. */
+#mainApp.ux-advanced-open.ux-mode-measure .controls{
+  max-height:min(70dvh,720px);overflow:auto;padding:10px;border:1px solid #2a3338;
+  background:rgba(7,10,12,.96);grid-template-columns:repeat(2,minmax(260px,1fr));pointer-events:auto;
+}
+#mainApp.ux-advanced-open.ux-mode-measure .source-box,
+#mainApp.ux-advanced-open.ux-mode-measure .diag-grid,
+#mainApp.ux-advanced-open.ux-mode-measure .gate-panel,
+#mainApp.ux-advanced-open.ux-mode-measure #refineStatus{
+  display:grid!important;pointer-events:auto;
+}
+#mainApp.ux-advanced-open.ux-mode-measure .cal-dashboard{display:grid!important;pointer-events:auto}
+#mainApp.ux-advanced-open.ux-mode-measure .cal-dashboard>.cal-card:first-child{display:block!important}
+#mainApp.ux-advanced-open.ux-mode-measure #log{display:block!important;pointer-events:auto;max-height:180px;overflow:auto}
+#mainApp.ux-advanced-open.ux-mode-measure .metric-box,
+#mainApp.ux-advanced-open.ux-mode-measure #lengthTestBox,
+#mainApp.ux-advanced-open.ux-mode-measure .record-box{grid-column:auto;grid-row:auto}
+
+@media(max-width:820px){
+  #mainApp.ux-advanced-open.ux-mode-measure .controls{grid-template-columns:1fr;max-height:none}
+}
+
+/* v1.1.5 Final 3D workspace polish. Presentation only; runtime JS remains frozen. */
+
+/* Developer diagnostics are absent from normal customer UI. Visit #poseiq-dev-access,
+   then open Advanced, to reveal the existing developer toggle. No runtime logic change. */
+.poseiq-dev-access{position:fixed;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+#mainApp .ux-developer-toggle{display:none!important}
+#poseiq-dev-access:target + #mainApp.ux-advanced-open .ux-developer-toggle{display:inline-flex!important}
+
+/* Make the 3D scene the product, not the control panel. */
+#mainApp.ux-mode-measure .three-wrap{height:calc(100dvh - 142px);min-height:650px}
+#mainApp.ux-mode-measure .controls{
+  left:14px;right:218px;bottom:14px;max-height:none;overflow:visible;
+  display:grid;grid-template-columns:minmax(250px,.78fr) minmax(390px,1.22fr) minmax(260px,.82fr);
+  grid-template-rows:auto;gap:8px;align-items:end;
+}
+#mainApp.ux-mode-measure .metric-box,
+#mainApp.ux-mode-measure #lengthTestBox,
+#mainApp.ux-mode-measure .record-box{
+  min-width:0;border:1px solid rgba(62,76,84,.72);border-radius:13px;
+  background:rgba(7,11,13,.90);backdrop-filter:blur(14px);box-shadow:0 12px 34px rgba(0,0,0,.26)
+}
+#mainApp.ux-mode-measure .metric-scale-box{grid-column:1;grid-row:1;padding:9px 10px}
+#mainApp.ux-mode-measure #lengthTestBox{grid-column:2;grid-row:1;padding:9px 11px}
+#mainApp.ux-mode-measure .record-box{
+  grid-column:3;grid-row:1;align-self:stretch;display:grid!important;align-content:center;
+  gap:7px;padding:9px 10px;min-height:0
+}
+#mainApp.ux-mode-measure .record-box>b{font-size:9px;color:#e8eef1}
+#mainApp.ux-mode-measure .record-box .cal-actions{gap:5px;align-items:center}
+#mainApp.ux-mode-measure .record-box .btn{padding:7px 9px;min-height:31px;font-size:7.5px}
+#mainApp.ux-mode-measure .record-box label{font-size:7.5px;line-height:1.25;color:#aab4b9}
+#mainApp.ux-mode-measure #recordingStatus{font-size:7px;color:#718087}
+
+/* Native collapsible setup panels keep every control available without covering the hand. */
+#mainApp .metric-config{margin:0 0 7px;border:0}
+#mainApp .metric-config>summary{
+  list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  cursor:pointer;user-select:none;color:#edf2f4
+}
+#mainApp .metric-config>summary::-webkit-details-marker{display:none}
+#mainApp .metric-config>summary span:first-child{display:flex;align-items:baseline;gap:7px;min-width:0}
+#mainApp .metric-config>summary b{font-size:10px;white-space:nowrap}
+#mainApp .metric-config>summary small{font-size:7px;color:#718087;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mainApp .metric-chevron{font-size:12px;color:#66757c;transition:transform .15s ease}
+#mainApp .metric-config[open] .metric-chevron{transform:rotate(180deg)}
+#mainApp .metric-config-body{padding-top:7px}
+#mainApp .metric-config:not([open]) + .metric-status{margin-top:2px}
+
+/* Compact Step 1. Status remains visible even when setup is folded away. */
+#mainApp.ux-mode-measure .metric-scale-box .metric-row{grid-template-columns:1fr 1fr 92px;gap:5px;align-items:end}
+#mainApp.ux-mode-measure .metric-scale-box .metric-row .metric-field:nth-child(3){grid-column:3}
+#mainApp.ux-mode-measure .metric-scale-box .metric-row>.btn{grid-column:1/-1;min-height:30px;padding:6px 8px}
+#mainApp.ux-mode-measure .metric-scale-box .metric-field label{font-size:6.5px}
+#mainApp.ux-mode-measure .metric-scale-box .metric-field input,
+#mainApp.ux-mode-measure .metric-scale-box .metric-field select{padding:6px 7px;min-height:30px;font-size:7.5px}
+#mainApp.ux-mode-measure .metric-scale-status{display:grid;grid-template-columns:auto 1fr;gap:2px 7px;align-items:center;padding-top:1px}
+#mainApp.ux-mode-measure .metric-scale-status>span:first-child{font-size:6.5px;color:#6e7a80;text-transform:uppercase;letter-spacing:.08em}
+#mainApp.ux-mode-measure .metric-scale-status>b{font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mainApp.ux-mode-measure .metric-scale-status #metricDistance,
+#mainApp.ux-mode-measure .metric-scale-status #boneStatus{font-size:6.5px;color:#75838a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Step 2 prioritises the live number and validation bar. Setup is one click away. */
+#mainApp.ux-mode-measure .metric-measure-box .metric-row{grid-template-columns:1fr 1fr 92px;gap:5px;align-items:end}
+#mainApp.ux-mode-measure .metric-measure-box .metric-row .metric-target-field{grid-column:3}
+#mainApp.ux-mode-measure .metric-measure-box .metric-field label{font-size:6.5px}
+#mainApp.ux-mode-measure .metric-measure-box .metric-field input,
+#mainApp.ux-mode-measure .metric-measure-box .metric-field select{padding:6px 7px;min-height:30px;font-size:7.5px}
+#mainApp.ux-mode-measure .metric-live-status{display:grid;gap:3px;padding-top:0}
+#mainApp.ux-mode-measure .metric-live-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#mainApp.ux-mode-measure .metric-live-head>span:first-child{font-size:6.5px;color:#6e7a80;text-transform:uppercase;letter-spacing:.08em}
+#mainApp.ux-mode-measure #lengthTestError{font-size:7px;color:#9aa7ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+#mainApp.ux-mode-measure .length-value{font-size:29px!important;line-height:.98;margin:1px 0 2px}
+#mainApp.ux-mode-measure .length-gauge{margin-top:1px}
+#mainApp.ux-mode-measure .length-gauge-track{height:11px}
+#mainApp.ux-mode-measure .length-gauge-labels{font-size:6.5px;margin-top:2px}
+#mainApp.ux-mode-measure #lengthStats,#mainApp.ux-mode-measure #lengthTestCue{font-size:6.5px;line-height:1.25;color:#7f8b91;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Visual hierarchy for scene controls: viewing controls primary, scene/debug toggles quieter. */
+#mainApp.ux-mode-measure .inspector-tools{gap:5px;padding:8px 9px}
+#mainApp.ux-mode-measure .inspector-tools .btn{min-height:29px;padding:6px 9px;font-size:7.5px;background:rgba(8,12,14,.74)}
+#mainApp.ux-mode-measure .inspector-tools .btn:nth-child(n+7){opacity:.58}
+#mainApp.ux-mode-measure .inspector-tools .btn:nth-child(n+7):hover,
+#mainApp.ux-mode-measure .inspector-tools .btn:nth-child(n+7):focus{opacity:1}
+#mainApp.ux-mode-measure .axis-key{opacity:.72}
+#mainApp.ux-mode-measure .three-help{opacity:.58;font-size:6.5px}
+
+/* Keep the measurement shelf usable before/after folding panels. */
+@media(max-width:1380px){
+  #mainApp.ux-mode-measure .controls{grid-template-columns:minmax(235px,.85fr) minmax(350px,1.25fr);right:208px}
+  #mainApp.ux-mode-measure .record-box{grid-column:1/-1;grid-row:2;display:flex!important;align-items:center;justify-content:space-between}
+  #mainApp.ux-mode-measure .record-box .cal-actions{flex-wrap:nowrap}
+}
+@media(max-width:1080px){
+  #mainApp.ux-mode-measure .controls{position:static;display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px;width:100%;pointer-events:auto}
+  #mainApp.ux-mode-measure .metric-scale-box,
+  #mainApp.ux-mode-measure #lengthTestBox,
+  #mainApp.ux-mode-measure .record-box{grid-column:1;grid-row:auto}
+  #mainApp.ux-mode-measure .three-wrap{height:58dvh;min-height:430px}
+}
+@media(max-width:700px){
+  #mainApp .metric-config>summary small{display:none}
+  #mainApp.ux-mode-measure .metric-scale-box .metric-row,
+  #mainApp.ux-mode-measure .metric-measure-box .metric-row{grid-template-columns:1fr 1fr}
+  #mainApp.ux-mode-measure .metric-scale-box .metric-row .metric-field:nth-child(3),
+  #mainApp.ux-mode-measure .metric-measure-box .metric-row .metric-target-field{grid-column:1/-1}
+  #mainApp.ux-mode-measure .record-box{display:grid!important}
+  #mainApp.ux-mode-measure .record-box .cal-actions{flex-wrap:wrap}
+}
+
+/* v1.1.6 Top measurement dock. Presentation only; runtime JS remains frozen. */
+
+/* Customer header: keep the product identity, hide internal build/version noise. */
+#mainApp .build-id{display:none}
+
+/* In Measure, reserve a compact instrument row above the 3D stage instead of
+   covering the lower part of the scene. */
+#mainApp.ux-mode-measure .main-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  grid-template-rows:auto minmax(0,1fr);
+  gap:8px;
+  min-height:calc(100dvh - 124px);
+}
+#mainApp.ux-mode-measure .controls{
+  position:relative;
+  z-index:40;
+  left:auto;right:auto;top:auto;bottom:auto;
+  grid-column:1;grid-row:1;
+  width:100%;max-height:none;overflow:visible;
+  display:grid;
+  grid-template-columns:minmax(250px,.72fr) minmax(470px,1.28fr);
+  gap:8px;
+  padding:0;
+  background:transparent;border:0;box-shadow:none;
+  pointer-events:auto;
+}
+#mainApp.ux-mode-measure .right{
+  grid-column:1;grid-row:2;
+  min-height:0;
+}
+#mainApp.ux-mode-measure .three-wrap{
+  height:calc(100dvh - 218px);
+  min-height:520px;
+  border-radius:18px;
+}
+
+/* The top dock is intentionally light and modern. */
+#mainApp.ux-mode-measure .metric-box,
+#mainApp.ux-mode-measure #lengthTestBox{
+  position:relative;
+  min-width:0;
+  border:1px solid rgba(52,64,71,.72);
+  border-radius:12px;
+  background:rgba(9,13,15,.86);
+  backdrop-filter:blur(14px);
+  box-shadow:none;
+  padding:7px 10px;
+}
+#mainApp.ux-mode-measure .metric-scale-box{
+  grid-column:1;grid-row:1;
+  display:grid!important;
+  grid-template-columns:auto minmax(0,1fr);
+  gap:12px;
+  align-items:center;
+}
+#mainApp.ux-mode-measure #lengthTestBox{
+  grid-column:2;grid-row:1;
+  display:grid!important;
+  grid-template-columns:auto minmax(260px,1fr);
+  gap:12px;
+  align-items:center;
+}
+
+/* Compact dropdown triggers. The settings float below instead of expanding the page. */
+#mainApp.ux-mode-measure .metric-config{margin:0;position:relative;z-index:52}
+#mainApp.ux-mode-measure .metric-config>summary{
+  min-height:34px;
+  padding:6px 9px;
+  border:1px solid #283238;
+  border-radius:9px;
+  background:#0d1215;
+  transition:border-color .15s ease,background .15s ease;
+}
+#mainApp.ux-mode-measure .metric-config>summary:hover,
+#mainApp.ux-mode-measure .metric-config[open]>summary{
+  background:#12191d;
+  border-color:#3a4850;
+}
+#mainApp.ux-mode-measure .metric-config>summary span:first-child{display:grid;gap:2px}
+#mainApp.ux-mode-measure .metric-config>summary b{font-size:9px;line-height:1.05}
+#mainApp.ux-mode-measure .metric-config>summary small{font-size:6.5px;line-height:1.1}
+#mainApp.ux-mode-measure .metric-chevron{margin-left:8px}
+#mainApp.ux-mode-measure .metric-config-body{
+  position:absolute;
+  z-index:90;
+  top:calc(100% + 7px);
+  left:0;
+  width:min(520px,calc(100vw - 38px));
+  padding:11px;
+  border:1px solid #313c42;
+  border-radius:12px;
+  background:rgba(9,13,15,.985);
+  box-shadow:0 18px 52px rgba(0,0,0,.52);
+  backdrop-filter:blur(18px);
+}
+#mainApp.ux-mode-measure .metric-measure-box .metric-config-body{width:min(500px,calc(100vw - 38px))}
+
+/* Step 1: keep just its state visible. Detailed scale/bone information reappears
+   while its dropdown is open, so nothing has been removed. */
+#mainApp.ux-mode-measure .metric-scale-status{
+  min-width:0;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  gap:2px 7px;
+  align-items:center;
+  padding:0;
+}
+#mainApp.ux-mode-measure .metric-scale-status>span:first-child{font-size:6px}
+#mainApp.ux-mode-measure .metric-scale-status>b{font-size:8px}
+#mainApp.ux-mode-measure .metric-scale-status #metricDistance,
+#mainApp.ux-mode-measure .metric-scale-status #boneStatus{display:none}
+#mainApp.ux-mode-measure .metric-config[open] + .metric-scale-status #metricDistance,
+#mainApp.ux-mode-measure .metric-config[open] + .metric-scale-status #boneStatus{
+  display:block;
+  grid-column:1/-1;
+  font-size:6.5px;
+}
+
+/* Step 2: the live result is the hero in the dock. Settings remain one click away. */
+#mainApp.ux-mode-measure .metric-live-status{
+  min-width:0;
+  display:grid;
+  grid-template-columns:auto minmax(150px,1fr);
+  grid-template-areas:
+    "value gauge"
+    "meta  gauge";
+  column-gap:12px;
+  row-gap:2px;
+  align-items:center;
+  padding:0;
+}
+#mainApp.ux-mode-measure .metric-live-head{display:contents}
+#mainApp.ux-mode-measure .metric-live-head>span:first-child{display:none}
+#mainApp.ux-mode-measure #lengthTestError{
+  grid-area:meta;
+  align-self:start;
+  font-size:6.5px;
+  text-align:left;
+}
+#mainApp.ux-mode-measure .length-value{
+  grid-area:value;
+  font-size:24px!important;
+  line-height:1;
+  margin:0;
+  white-space:nowrap;
+}
+#mainApp.ux-mode-measure .length-gauge{grid-area:gauge;margin:0;min-width:160px}
+#mainApp.ux-mode-measure .length-gauge-track{height:10px}
+#mainApp.ux-mode-measure .length-gauge-labels{font-size:6px;margin-top:2px}
+#mainApp.ux-mode-measure #lengthStats,
+#mainApp.ux-mode-measure #lengthTestCue{display:none}
+#mainApp.ux-mode-measure .metric-config[open] ~ .metric-live-status #lengthStats,
+#mainApp.ux-mode-measure .metric-config[open] ~ .metric-live-status #lengthTestCue{
+  display:block;
+  grid-column:1/-1;
+  font-size:6px;
+}
+
+/* Recording remains available but no longer dictates the workspace layout. */
+#mainApp.ux-mode-measure .record-box{
+  position:fixed;
+  z-index:65;
+  left:18px;
+  bottom:16px;
+  width:auto;
+  max-width:min(680px,calc(100vw - 255px));
+  display:flex!important;
+  align-items:center;
+  gap:8px;
+  padding:7px 9px;
+  border:1px solid rgba(52,64,71,.68);
+  border-radius:11px;
+  background:rgba(8,12,14,.82);
+  backdrop-filter:blur(12px);
+  box-shadow:0 10px 30px rgba(0,0,0,.22);
+  pointer-events:auto;
+}
+#mainApp.ux-mode-measure .record-box>b{font-size:7px;color:#8f9aa0;white-space:nowrap}
+#mainApp.ux-mode-measure .record-box .cal-actions{display:flex;flex-wrap:nowrap;gap:4px;align-items:center}
+#mainApp.ux-mode-measure .record-box .btn{min-height:27px;padding:5px 7px;font-size:6.5px}
+#mainApp.ux-mode-measure .record-box label{font-size:6.5px;white-space:nowrap}
+#mainApp.ux-mode-measure #recordingStatus{font-size:6px;color:#68757b;white-space:nowrap}
+
+/* Give the scene back its lower edge now that measurement controls live above it. */
+#mainApp.ux-mode-measure .dir-panel{bottom:46px}
+#mainApp.ux-mode-measure .three-help{bottom:14px}
+#mainApp.ux-mode-measure .live-badge{bottom:14px}
+
+/* Advanced stays an explicit secondary surface. Its diagnostics use a normal drawer
+   rather than inheriting the compact customer measurement dock. */
+#mainApp.ux-advanced-open.ux-mode-measure .controls{
+  position:absolute;
+  left:14px;right:218px;top:14px;bottom:auto;
+  width:auto;
+  max-height:min(72dvh,720px);
+  overflow:auto;
+  padding:10px;
+  grid-template-columns:repeat(2,minmax(260px,1fr));
+  background:rgba(7,10,12,.97);
+  border:1px solid #2a3338;
+  border-radius:14px;
+  box-shadow:0 18px 60px rgba(0,0,0,.38);
+}
+#mainApp.ux-advanced-open.ux-mode-measure .metric-box,
+#mainApp.ux-advanced-open.ux-mode-measure #lengthTestBox{grid-column:auto;grid-row:auto}
+#mainApp.ux-advanced-open.ux-mode-measure .record-box{
+  position:static;
+  width:auto;max-width:none;
+  grid-column:auto;grid-row:auto;
+}
+
+@media(max-width:1180px){
+  #mainApp.ux-mode-measure .controls{grid-template-columns:minmax(220px,.75fr) minmax(360px,1.25fr)}
+  #mainApp.ux-mode-measure #lengthTestBox{grid-template-columns:auto minmax(220px,1fr)}
+  #mainApp.ux-mode-measure .metric-live-status{grid-template-columns:auto minmax(120px,1fr)}
+  #mainApp.ux-mode-measure .length-value{font-size:21px!important}
+}
+@media(max-width:900px){
+  #mainApp.ux-mode-measure .main-grid{display:flex;flex-direction:column;gap:8px}
+  #mainApp.ux-mode-measure .controls{order:1;position:static;display:grid;grid-template-columns:1fr;width:100%;gap:7px}
+  #mainApp.ux-mode-measure .metric-scale-box,#mainApp.ux-mode-measure #lengthTestBox{grid-column:1;grid-row:auto}
+  #mainApp.ux-mode-measure .right{order:2;width:100%}
+  #mainApp.ux-mode-measure .three-wrap{height:58dvh;min-height:410px}
+  #mainApp.ux-mode-measure .record-box{position:static;max-width:none;width:100%;margin-top:7px}
+  #mainApp.ux-mode-measure .metric-config-body{width:min(520px,calc(100vw - 30px))}
+}
+@media(max-width:620px){
+  #mainApp.ux-mode-measure .metric-scale-box,#mainApp.ux-mode-measure #lengthTestBox{grid-template-columns:1fr;gap:5px}
+  #mainApp.ux-mode-measure .metric-live-status{grid-template-columns:1fr;grid-template-areas:"value" "gauge" "meta"}
+  #mainApp.ux-mode-measure .record-box{display:grid!important}
+  #mainApp.ux-mode-measure .record-box .cal-actions{flex-wrap:wrap}
+}
+
+/* Visual hierarchy only: keep the existing axis/status overlay secondary. */
+#mainApp .axis-key,#mainApp.ux-mode-measure .axis-key{opacity:.48;background:rgba(8,11,13,.30);border-color:rgba(124,135,142,.16);font-weight:400}
+
+/* Final UI layout only. Scene content and all working controls remain frozen. */
+#mainApp.app.ux-state-machine{
+  grid-template-rows:auto minmax(0,1fr);height:100dvh;gap:8px;
+}
+#mainApp .top{
+  grid-template-columns:minmax(230px,1fr) auto auto;
+  grid-template-areas:"brand workflow actions" "badges workflow actions";
+  gap:4px 16px;min-height:64px;padding:0 2px 6px;
+}
+#mainApp .top>div:first-child{grid-area:brand;min-width:0}
+#mainApp .top>.badges{grid-area:badges;justify-content:flex-start;gap:4px}
+#mainApp .top>.ux-header-actions{grid-area:actions;position:static;inset:auto;align-self:start;padding-top:5px;flex-wrap:wrap}
+#mainApp .brand{font-size:18px}
+#mainApp .top .pill{padding:4px 7px;font-size:8px}
+#mainApp .ux-state-bar{
+  grid-area:workflow;display:grid;grid-template-columns:1fr;
+  align-items:center;min-height:0;padding:0;gap:4px;
+  border:0;border-radius:0;background:transparent;
+}
+#mainApp .ux-mode-nav{width:auto;display:flex;gap:4px}
+#mainApp .ux-mode-tab{min-width:106px;padding:5px 8px;gap:6px}
+#mainApp .ux-mode-copy small{display:block}
+#mainApp .ux-health{width:auto;justify-content:center;gap:4px;flex-wrap:wrap;overflow:visible}
+#mainApp .ux-health-pill{padding:4px 6px}
+
+/* Reserved normal-flow columns: cameras can never overlap the Three.js viewport. */
+#mainApp.ux-mode-measure .main-grid{
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(200px,18vw,260px);
+  grid-template-rows:auto minmax(360px,1fr);gap:8px;min-height:0;align-items:stretch;
+}
+#mainApp.ux-mode-measure .controls,
+#mainApp.ux-advanced-open.ux-mode-measure .controls{
+  position:relative;inset:auto;grid-column:1/-1;grid-row:1;
+  width:100%;max-height:none;min-width:0;overflow:visible;
+  grid-template-columns:minmax(220px,.75fr) minmax(0,1.25fr);
+  grid-template-rows:auto auto;align-items:start;gap:5px 8px;padding:0;
+}
+#mainApp.ux-mode-measure .right{
+  position:relative;top:auto;grid-column:1;grid-row:2;
+  align-self:stretch;width:auto;min-width:0;min-height:0;display:block;
+}
+#mainApp.ux-mode-measure .three-wrap{height:100%;min-height:360px}
+#mainApp.ux-mode-measure .videos{
+  position:static;inset:auto;z-index:auto;grid-column:2;grid-row:2;
+  width:auto;margin:0;padding:8px;align-self:stretch;align-content:start;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,112px);
+  gap:8px;border:1px solid #252c31;border-radius:14px;background:#0b0e10;
+}
+#mainApp.ux-mode-measure .video-card{height:112px;min-height:112px;box-shadow:none}
+#mainApp.ux-mode-measure .video-card video{min-height:0;object-fit:contain}
+#mainApp.ux-mode-measure .axis-key{right:12px}
+#mainApp.ux-mode-measure .three-help{right:130px;max-width:calc(100% - 154px);bottom:14px}
+
+/* Retain all status content and native details interactions; trim only spacing. */
+#mainApp.ux-mode-measure .metric-scale-box{
+  grid-column:1;grid-row:1;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:5px 8px;
+}
+#mainApp.ux-mode-measure #lengthTestBox{
+  grid-column:2;grid-row:1;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:5px 8px;
+}
+#mainApp.ux-mode-measure .metric-config>summary{min-height:30px;padding:4px 7px}
+#mainApp.ux-mode-measure .metric-live-status{grid-template-columns:auto minmax(0,1fr);column-gap:8px}
+#mainApp.ux-mode-measure .length-gauge{min-width:0}
+#mainApp.ux-mode-measure .metric-measure-box .metric-config-body{left:auto;right:0;max-width:calc(100vw - 38px)}
+#mainApp.ux-mode-measure .record-box,
+#mainApp.ux-advanced-open.ux-mode-measure .record-box{
+  position:static;inset:auto;grid-column:1/-1;grid-row:2;
+  width:auto;max-width:none;margin:0;min-height:0;padding:4px 8px;
+  display:flex!important;flex-wrap:wrap;gap:5px 8px;justify-content:flex-start;
+}
+#mainApp.ux-mode-measure .record-box .cal-actions{flex-wrap:wrap}
+
+/* Existing Advanced content remains reachable in normal flow, with scrolling. */
+#mainApp.ux-advanced-open.ux-mode-measure .controls{
+  max-height:42dvh;overflow:auto;padding:8px;
+}
+#mainApp.ux-advanced-open.ux-mode-measure .controls> :not(.metric-box):not(.record-box){grid-column:1/-1;grid-row:auto}
+
+@media(min-width:1440px){
+  #mainApp.ux-mode-measure .controls{grid-template-columns:minmax(220px,.72fr) minmax(0,1.28fr) auto;grid-template-rows:auto}
+  #mainApp.ux-mode-measure .record-box{grid-column:3;grid-row:1;max-width:420px;align-self:stretch;align-content:center}
+  #mainApp.ux-advanced-open.ux-mode-measure .controls{grid-template-columns:minmax(220px,.75fr) minmax(0,1.25fr);grid-template-rows:auto auto}
+  #mainApp.ux-advanced-open.ux-mode-measure .record-box{grid-column:1/-1;grid-row:2;max-width:none}
+}
+@media(max-width:1080px){
+  #mainApp .top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "badges badges" "workflow workflow";gap:4px 8px}
+  #mainApp .ux-state-bar{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:5px;padding:4px 0}
+  #mainApp .ux-mode-nav{width:auto}
+  #mainApp .ux-health{width:auto;justify-content:flex-start}
+}
+@media(max-width:820px){
+  #mainApp.app.ux-state-machine{height:auto;grid-template-rows:auto auto}
+  #mainApp.ux-mode-measure .main-grid{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
+  #mainApp.ux-mode-measure .controls,#mainApp.ux-advanced-open.ux-mode-measure .controls{grid-column:1;grid-row:1;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;order:initial}
+  #mainApp.ux-mode-measure .metric-scale-box,#mainApp.ux-mode-measure #lengthTestBox,#mainApp.ux-mode-measure .record-box{grid-column:1;grid-row:auto}
+  #mainApp.ux-mode-measure .right{grid-column:1;grid-row:2;order:initial;width:100%}
+  #mainApp.ux-mode-measure .three-wrap{height:58dvh;min-height:360px}
+  #mainApp.ux-mode-measure .videos{grid-column:1;grid-row:3;order:initial;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:160px;width:100%}
+  #mainApp.ux-mode-measure .video-card{height:160px;min-height:160px}
+  #mainApp.ux-advanced-open.ux-mode-measure .controls{max-height:none;overflow:visible}
+}
+@media(max-width:520px){
+  #mainApp .brand{font-size:16px}
+  #mainApp .top .sub{font-size:8px}
+  #mainApp .ux-mode-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  #mainApp .ux-mode-tab{min-width:0;padding:6px;gap:5px}
+  #mainApp .ux-mode-copy small{font-size:6.5px}
+  #mainApp .ux-health{width:100%;justify-content:flex-start}
+  #mainApp.ux-mode-measure .metric-scale-box,#mainApp.ux-mode-measure #lengthTestBox{grid-template-columns:minmax(0,1fr);gap:5px}
+  #mainApp.ux-mode-measure .metric-live-status{grid-template-columns:minmax(0,1fr);grid-template-areas:"value" "gauge" "meta"}
+  #mainApp.ux-mode-measure .videos{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,190px)}
+  #mainApp.ux-mode-measure .video-card{height:190px;min-height:190px}
+}
+
+/* Additive visual guide; separate from landmark canvases and pointer handling. */
+#mainApp .working-area-2d{position:absolute;z-index:3;border:1px dashed rgba(172,213,203,.40);border-radius:2px;pointer-events:none;box-sizing:border-box;background:transparent}
+#mainApp .working-area-2d[hidden]{display:none!important}
+#mainApp #workingAreaBtn{font-size:8px;white-space:nowrap}
+@media(max-width:520px){#mainApp .top>.ux-header-actions{max-width:160px}}
+
+/* Requested layout-only change: recording below previews, optional direction UI. */
+#mainApp.ux-mode-measure .controls,#mainApp.ux-advanced-open.ux-mode-measure .controls{
+  grid-template-columns:minmax(220px,.75fr) minmax(0,1.25fr);grid-template-rows:auto;
+}
+#mainApp:not(.ux-mode-measure) .videos>.record-box{display:none!important}
+#mainApp.ux-mode-measure .videos>.record-box,
+#mainApp.ux-advanced-open.ux-mode-measure .videos>.record-box{
+  position:static;inset:auto;grid-column:1/-1;grid-row:3;order:initial;
+  width:100%;max-width:none;margin:0;padding:8px;min-height:0;
+  display:grid!important;gap:6px;align-content:start;justify-content:stretch;
+}
+#mainApp.ux-mode-measure .videos>.record-box .cal-actions{flex-wrap:wrap;gap:5px}
+#mainApp.ux-mode-measure .videos>.record-box label{white-space:normal}
+#mainApp .dir-disclosure{
+  position:absolute;z-index:7;left:14px;bottom:46px;
+  width:max-content;max-width:min(420px,calc(100% - 28px));
+  padding:0;border:1px solid #283238;border-radius:10px;background:rgba(8,12,14,.92);
+}
+#mainApp .dir-disclosure>summary{padding:7px 9px;cursor:pointer;font-size:8px;color:#aeb9bd;user-select:none}
+#mainApp .dir-disclosure:not([open])>.dir-panel{display:none!important}
+#mainApp .dir-disclosure[open]>.dir-panel{
+  position:static!important;inset:auto!important;display:block!important;
+  width:auto;max-width:none;margin:0;border:0;background:transparent;
+}
+@media(max-width:820px){
+  #mainApp.ux-mode-measure .controls,#mainApp.ux-advanced-open.ux-mode-measure .controls{grid-template-columns:minmax(0,1fr)}
+  #mainApp.ux-mode-measure .videos>.record-box{grid-row:2}
+}
+@media(max-width:520px){#mainApp.ux-mode-measure .videos>.record-box{grid-row:3}}
+
+/* v1.1.22 workspace-first Measure UI.
+   PRESENTATION ONLY. Existing runtime functions, calibration, tracking,
+   reconstruction, metric calculations, recording and ROM logic are unchanged. */
+
+/* Give the live camera rail enough space to be genuinely useful while retaining
+   a dominant 3D viewport. Everything is normal-flow, never overlaid. */
+#mainApp.ux-mode-measure .main-grid{
+  grid-template-columns:minmax(0,1fr) clamp(270px,21vw,340px);
+  grid-template-rows:auto minmax(0,1fr);
+  gap:8px;
+}
+#mainApp.ux-mode-measure .right{
+  grid-column:1;grid-row:2;min-height:0;
+}
+#mainApp.ux-mode-measure .three-wrap{
+  height:100%;min-height:420px;
+}
+#mainApp.ux-mode-measure .videos{
+  grid-column:2;grid-row:2;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:repeat(2,minmax(145px,1fr)) auto;
+  min-height:0;height:100%;
+  padding:7px;gap:7px;
+  align-content:stretch;
+}
+#mainApp.ux-mode-measure .video-card{
+  height:auto!important;min-height:145px!important;
+}
+#mainApp.ux-mode-measure .video-card video{
+  object-fit:contain;
+}
+#mainApp.ux-mode-measure .videos>.record-box{
+  grid-column:1;grid-row:3;
+  padding:7px;
+}
+
+/* A clean instrument strip above the workspace. Scale and distance are folded
+   by default using the existing native <details>. Opening them participates in
+   layout instead of floating over cameras or 3D. */
+#mainApp.ux-mode-measure .controls,
+#mainApp.ux-advanced-open.ux-mode-measure .controls{
+  grid-column:1/-1;grid-row:1;
+  grid-template-columns:minmax(210px,.72fr) minmax(300px,1.28fr);
+  grid-template-rows:auto auto;
+  gap:5px 8px;
+  align-items:start;
+  overflow:visible;
+}
+#mainApp.ux-mode-measure .metric-scale-box,
+#mainApp.ux-mode-measure #lengthTestBox{
+  display:block!important;
+  min-height:36px;
+  padding:4px 6px;
+  overflow:visible;
+}
+#mainApp.ux-mode-measure .metric-scale-box{grid-column:1;grid-row:1}
+#mainApp.ux-mode-measure #lengthTestBox{grid-column:2;grid-row:1}
+#mainApp.ux-mode-measure .metric-config{
+  position:relative;z-index:auto;margin:0;
+}
+#mainApp.ux-mode-measure .metric-config>summary{
+  min-height:28px;padding:3px 7px;border:0;background:transparent;
+}
+#mainApp.ux-mode-measure .metric-config>summary:hover,
+#mainApp.ux-mode-measure .metric-config[open]>summary{
+  background:#11171a;border:0;
+}
+#mainApp.ux-mode-measure .metric-config>summary span:first-child{
+  display:flex;align-items:baseline;gap:7px;
+}
+#mainApp.ux-mode-measure .metric-config-body,
+#mainApp.ux-mode-measure .metric-measure-box .metric-config-body{
+  position:static!important;inset:auto!important;
+  width:auto!important;max-width:none!important;
+  margin-top:5px;padding:7px;
+  border:1px solid #283238;border-radius:9px;
+  background:#0b1012;box-shadow:none;backdrop-filter:none;
+}
+
+/* Closed means truly compact. All status and controls remain available as soon
+   as the user opens that tool. */
+#mainApp.ux-mode-measure .metric-config:not([open]) + .metric-status{
+  display:none!important;
+}
+#mainApp.ux-mode-measure .metric-config[open] + .metric-status,
+#mainApp.ux-mode-measure .metric-config[open] ~ .metric-status{
+  margin-top:5px!important;
+}
+#mainApp.ux-mode-measure .metric-config[open] + .metric-scale-status{
+  display:grid!important;
+}
+#mainApp.ux-mode-measure .metric-config[open] ~ .metric-live-status{
+  display:grid!important;
+}
+
+/* When opened, show the full existing status cleanly. No functionality hidden. */
+#mainApp.ux-mode-measure .metric-config[open] + .metric-scale-status #metricDistance,
+#mainApp.ux-mode-measure .metric-config[open] + .metric-scale-status #boneStatus{
+  display:block!important;
+}
+#mainApp.ux-mode-measure .metric-config[open] ~ .metric-live-status #lengthStats,
+#mainApp.ux-mode-measure .metric-config[open] ~ .metric-live-status #lengthTestCue{
+  display:block!important;
+}
+
+/* Keep overlays inside the 3D scene away from the enlarged camera rail. */
+#mainApp.ux-mode-measure .three-help{right:12px;max-width:calc(100% - 24px)}
+#mainApp.ux-mode-measure .axis-key{right:12px}
+
+/* Advanced remains reachable. It can scroll its engineering diagnostics without
+   altering the normal Measure workspace. */
+#mainApp.ux-advanced-open.ux-mode-measure .controls{
+  max-height:48dvh;overflow:auto;padding:7px;
+}
+
+@media(max-width:1100px){
+  #mainApp.ux-mode-measure .main-grid{grid-template-columns:minmax(0,1fr) 250px}
+  #mainApp.ux-mode-measure .videos{grid-template-rows:repeat(2,minmax(130px,1fr)) auto}
+  #mainApp.ux-mode-measure .video-card{min-height:130px!important}
+}
+@media(max-width:820px){
+  #mainApp.ux-mode-measure .main-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
+  #mainApp.ux-mode-measure .controls,#mainApp.ux-advanced-open.ux-mode-measure .controls{grid-column:1;grid-row:1;grid-template-columns:minmax(0,1fr)}
+  #mainApp.ux-mode-measure .metric-scale-box,#mainApp.ux-mode-measure #lengthTestBox{grid-column:1;grid-row:auto}
+  #mainApp.ux-mode-measure .right{grid-column:1;grid-row:2}
+  #mainApp.ux-mode-measure .three-wrap{height:55dvh;min-height:380px}
+  #mainApp.ux-mode-measure .videos{grid-column:1;grid-row:3;height:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:170px auto}
+  #mainApp.ux-mode-measure .video-card{height:170px!important;min-height:170px!important}
+  #mainApp.ux-mode-measure .videos>.record-box{grid-column:1/-1;grid-row:2}
+}
+@media(max-width:560px){
+  #mainApp.ux-mode-measure .videos{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,190px) auto}
+  #mainApp.ux-mode-measure .videos>.record-box{grid-column:1;grid-row:3}
+}

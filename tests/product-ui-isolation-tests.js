@@ -1,0 +1,22 @@
+const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const ROOT=path.resolve(__dirname,'..');
+const BASE='/mnt/data/ui_baseline';
+const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const assert=(x,m)=>{if(!x)throw new Error(m)};
+const jsBase=fs.readdirSync(path.join(BASE,'js')).filter(f=>f.endsWith('.js')).sort();
+for(const f of jsBase){assert(sha(path.join(BASE,'js',f))===sha(path.join(ROOT,'js',f)),`runtime JS changed: ${f}`)}
+assert(sha(path.join(BASE,'css','app.css'))===sha(path.join(ROOT,'css','app.css')),'baseline app.css changed');
+const baseHtml=fs.readFileSync(path.join(BASE,'index.html'),'utf8');
+const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+const ids=s=>[...s.matchAll(/id="([^"]+)"/g)].map(m=>m[1]);
+const missing=ids(baseHtml).filter(id=>!ids(html).includes(id));
+assert(missing.length===0,'missing original DOM IDs: '+missing.join(','));
+const scripts=s=>[...s.matchAll(/<script[^>]+src="([^"]+)"/g)].map(m=>m[1]);
+const bs=scripts(baseHtml),fscripts=scripts(html);
+assert(JSON.stringify(fscripts.slice(0,bs.length))===JSON.stringify(bs),'original script order changed');
+assert(JSON.stringify(fscripts.slice(bs.length))===JSON.stringify(['js/ui-polish.js']),'unexpected added scripts');
+assert(html.indexOf('css/app.css')<html.indexOf('css/product-ui.css'),'product CSS must be additive');
+const ui=fs.readFileSync(path.join(ROOT,'js','ui-polish.js'),'utf8');
+for(const forbiddenFragment of ['new Peer(','Peer(','mainSend(','remoteSend(','startMainCamera(','startRemote(','startCalibration(','finishCalibration(','makeHands(','openCamera(','numeric.']) assert(!ui.includes(forbiddenFragment),'UI module contains forbidden core fragment: '+forbiddenFragment);
+assert(!/\.onclick\s*=/.test(ui),'UI module must not replace onclick handlers');
+console.log(`PASS product UI isolation: ${jsBase.length} baseline JS files unchanged, original DOM IDs retained, script order preserved`);

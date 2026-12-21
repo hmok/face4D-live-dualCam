@@ -1,0 +1,443 @@
+/* PoseIQ Hand 3D product presentation layer.
+   IMPORTANT: This file only restyles the known-working v7.6.1 DOM.
+   It does not alter Camera A/B, PeerJS, MediaPipe, calibration, geometry or metric logic. */
+
+:root{
+  --ux-bg:#060809;
+  --ux-panel:#101416;
+  --ux-panel-2:#0b0e10;
+  --ux-border:#252c31;
+  --ux-text:#f1f4f5;
+  --ux-muted:#879198;
+  --ux-blue:#1687ff;
+  --ux-green:#34d399;
+  --ux-amber:#f6c453;
+  --ux-red:#f36b78;
+  --ux-radius:16px;
+  --ux-shadow:0 18px 55px rgba(0,0,0,.28);
+}
+
+/* Main product only. Camera B keeps the proven mobile UI with a light polish below. */
+body:has(#mainApp:not(.hidden)){
+  background:var(--ux-bg);
+  color:var(--ux-text);
+}
+
+#mainApp.app{
+  width:min(1760px,100%);
+  margin:0 auto;
+  min-height:100dvh;
+  padding:14px 16px 18px;
+  gap:10px;
+  grid-template-rows:auto auto minmax(0,1fr);
+  background:
+    radial-gradient(circle at 47% -16%,rgba(27,91,128,.13),transparent 32%),
+    var(--ux-bg);
+}
+
+#mainApp .top{
+  min-height:62px;
+  display:grid;
+  grid-template-columns:minmax(260px,1fr) auto auto;
+  align-items:center;
+  gap:14px;
+  padding:0 2px;
+  border-bottom:1px solid #171c1f;
+}
+#mainApp .brand{font-size:20px;letter-spacing:-.45px;font-weight:900;color:#f5f7f8}
+#mainApp .sub{font-size:10px;color:#778188;max-width:660px}
+#mainApp .build-id{font-size:8px;color:#5d6971;opacity:.9}
+#mainApp .badges{justify-content:flex-end;gap:6px}
+#mainApp .pill{
+  padding:7px 9px;
+  border-radius:9px;
+  border-color:#293036;
+  background:#0e1214;
+  font-size:9px;
+  letter-spacing:.01em;
+  box-shadow:none;
+}
+#mainApp .pill.good{color:#7ce4bd;border-color:rgba(52,211,153,.35)}
+#mainApp .pill.warn{color:#e8c467;border-color:rgba(246,196,83,.32)}
+#mainApp .pill.bad{color:#f38b95;border-color:rgba(243,107,120,.34)}
+
+/* Added by ui-polish.js. No runtime controls are moved or replaced. */
+#mainApp .ux-header-actions{display:flex;gap:7px;justify-content:flex-end}
+#mainApp .ux-icon-btn{
+  appearance:none;border:1px solid #2a3136;background:#101416;color:#cbd1d5;
+  padding:8px 10px;border-radius:9px;font-size:9px;font-weight:850;cursor:pointer;
+}
+#mainApp .ux-icon-btn:hover,#mainApp .ux-icon-btn[aria-pressed="true"]{background:#192024;color:#fff;border-color:#3b464d}
+#mainApp .ux-workflow{
+  height:54px;display:flex;align-items:center;justify-content:center;gap:12px;
+  border-bottom:1px solid #151a1d;color:#626d74;overflow:auto;padding:0 8px;
+}
+#mainApp .ux-step{display:flex;align-items:center;gap:7px;white-space:nowrap;transition:.2s ease}
+#mainApp .ux-step-num{width:24px;height:24px;border:1px solid #343d43;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:900}
+#mainApp .ux-step-copy{display:grid;line-height:1.05}
+#mainApp .ux-step-copy b{font-size:9px;color:#79848a}
+#mainApp .ux-step-copy small{font-size:7px;color:#59636a;margin-top:3px}
+#mainApp .ux-step-line{width:46px;height:1px;background:#252c31;flex:0 0 auto}
+#mainApp .ux-step.active .ux-step-num{background:var(--ux-blue);border-color:var(--ux-blue);color:#fff}
+#mainApp .ux-step.active .ux-step-copy b{color:#f3f5f6}
+#mainApp .ux-step.done .ux-step-num{background:var(--ux-green);border-color:var(--ux-green);color:#07130f}
+#mainApp .ux-step.done .ux-step-copy b{color:#b8ddcf}
+
+/* Three-column product workspace using the existing DOM exactly as shipped. */
+#mainApp .main-grid{
+  min-height:0;
+  display:grid;
+  grid-template-columns:310px minmax(500px,1fr) 320px;
+  gap:12px;
+  align-items:start;
+}
+#mainApp .left{display:contents}
+#mainApp .controls{
+  grid-column:1;
+  grid-row:1;
+  align-self:start;
+  max-height:calc(100dvh - 154px);
+  overflow:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#333b40 transparent;
+  padding:13px;
+  gap:9px;
+  background:var(--ux-panel);
+  border:1px solid var(--ux-border);
+  border-radius:var(--ux-radius);
+  box-shadow:none;
+}
+#mainApp .controls::-webkit-scrollbar{width:7px}
+#mainApp .controls::-webkit-scrollbar-thumb{background:#30383d;border-radius:999px}
+#mainApp .videos{
+  grid-column:3;
+  grid-row:1;
+  min-height:0;
+  display:grid;
+  grid-template-columns:1fr;
+  grid-template-rows:repeat(2,210px);
+  gap:10px;
+  align-self:start;
+}
+#mainApp .right{
+  grid-column:2;
+  grid-row:1;
+  min-height:0;
+  display:block;
+  position:sticky;
+  top:10px;
+  align-self:start;
+}
+#mainApp .video-card,#mainApp .panel{
+  border-radius:var(--ux-radius);
+  border-color:var(--ux-border);
+  background:var(--ux-panel);
+  box-shadow:none;
+}
+#mainApp .video-card{
+  height:210px;
+  min-height:210px;
+  background:#020303;
+}
+#mainApp .video-card video{
+  width:100%;height:100%;min-height:0;object-fit:contain;background:#020303;
+}
+#mainApp .video-card .label,#mainApp .video-card .hand-status{
+  top:9px;padding:6px 7px;border-radius:8px;background:rgba(5,8,9,.82);
+  border:1px solid #293036;font-size:8px;backdrop-filter:blur(8px);
+}
+#mainApp .video-card .label{left:9px}
+#mainApp .video-card .hand-status{right:9px}
+
+/* Stable hero 3D viewport. Camera aspect ratios cannot resize it. */
+#mainApp .three-wrap{
+  height:clamp(540px,calc(100dvh - 174px),780px);
+  min-height:540px;
+  overflow:hidden;
+  background:radial-gradient(circle at 50% 44%,#171d21 0,#0b0e10 52%,#07090a 100%);
+  border:1px solid #2a3237;
+  border-radius:18px;
+  box-shadow:var(--ux-shadow);
+}
+#mainApp .three-wrap>canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+#mainApp .inspector-tools{left:12px;top:12px;right:12px;max-width:none;gap:5px}
+#mainApp .inspector-tools .btn{
+  padding:6px 8px;border-radius:8px;background:rgba(8,11,13,.78);border-color:#293137;
+  color:#98a2a8;font-size:8px;backdrop-filter:blur(10px);
+}
+#mainApp .inspector-tools .btn:hover{color:#fff;background:#1a2024}
+#mainApp .axis-key{right:12px;top:52px;border-color:#283036;background:rgba(8,11,13,.75);font-size:8px;color:#7c878e}
+#mainApp .three-help{left:12px;bottom:12px;border-color:#283036;background:rgba(8,11,13,.76);font-size:8px;color:#667178}
+#mainApp .live-badge{right:12px;bottom:12px;border-radius:8px;background:rgba(8,11,13,.84);border-color:#30383e;font-size:8px}
+#mainApp .dir-panel{
+  position:absolute;z-index:8;left:12px;bottom:47px;max-width:390px;
+  padding:7px 8px;border-color:#242d2a;background:rgba(8,13,11,.68);backdrop-filter:blur(8px);
+}
+#mainApp .dir-panel>b,#mainApp .dir-status{font-size:8px}
+#mainApp .dir-tools .btn{padding:5px 7px;font-size:8px}
+
+/* Product flow in the left column. */
+#mainApp .controls>*{order:10}
+#mainApp #liveSetupPanel{order:1}
+#mainApp #mainActions{order:2}
+#mainApp #calCue{order:3}
+#mainApp .cal-dashboard{order:4}
+#mainApp .progress{order:5}
+#mainApp .metric-box{order:6}
+#mainApp #lengthTestBox{order:7}
+#mainApp .record-box{order:8}
+#mainApp .source-box{order:30}
+#mainApp .diag-grid,#mainApp .gate-panel,#mainApp #refineStatus,#mainApp #log{order:31}
+
+#mainApp .qr-wrap{
+  grid-template-columns:92px 1fr;gap:9px;align-items:center;padding:10px;
+  border:1px solid #242b30;border-radius:12px;background:#0b0e10;
+}
+#mainApp .qr{width:92px;height:92px;border-radius:9px;padding:5px}
+#mainApp .instructions{padding:0;background:transparent;border:0;font-size:9px;line-height:1.48;color:#a1aab0}
+#mainApp .instructions b{color:#fff}
+#mainApp .link{margin-top:6px;padding:7px;border-radius:8px;background:#07090a;border-color:#22282c;color:#6d7880;font-size:7px;max-height:42px;overflow:auto}
+#mainApp .cal-actions{gap:6px}
+#mainApp .btn{border-radius:9px;padding:9px 10px;font-size:9px;box-shadow:none}
+#mainApp .btn.primary{background:var(--ux-blue);color:#fff}
+#mainApp .btn.green{background:var(--ux-blue);color:#fff}
+#mainApp .btn.stop{background:var(--ux-amber)}
+#mainApp .btn.ghost{background:#171c1f;color:#b8c0c5;border-color:#2d353a}
+#mainApp #startMainBtn,#mainApp #calibrateBtn{flex:1 1 125px}
+#mainApp #copyBtn{font-size:8px}
+#mainApp #debugExportBtn{display:none}
+#mainApp .cue{
+  padding:9px 10px;border-radius:10px;border-color:rgba(246,196,83,.25);
+  background:rgba(246,196,83,.06);font-size:9px;line-height:1.4;color:#e9d7a2;text-align:left;
+}
+#mainApp .cue.good{border-color:rgba(52,211,153,.28);background:rgba(52,211,153,.06);color:#bce8d7}
+#mainApp .progress{height:5px;background:#20262a}
+#mainApp .progress i{background:var(--ux-green)}
+
+/* Keep readiness visible, move engineering detail to Advanced. */
+#mainApp .cal-dashboard{grid-template-columns:1fr;gap:7px}
+#mainApp .cal-dashboard>.cal-card:first-child{display:none}
+#mainApp .cal-dashboard>.cal-card:last-child{
+  grid-template-columns:70px 1fr!important;gap:9px!important;padding:10px;border-radius:11px;
+  background:#0b0f11;border-color:#252d31;
+}
+#mainApp .quality-ring{width:64px;height:64px}
+#mainApp .quality-ring:after{inset:7px;background:#0b0f11}
+#mainApp .quality-ring b{font-size:17px}
+#mainApp .quality-ring span{font-size:6px}
+#mainApp #qualityLabel{font-size:10px!important}
+#mainApp #qualityExplain{font-size:8px;line-height:1.35}
+
+#mainApp .metric-box{
+  grid-template-columns:1fr;
+  gap:8px;padding:11px;border-radius:12px;background:#0b0f11;border-color:#252d31;
+}
+#mainApp .metric-box h3{font-size:11px;margin-bottom:6px}
+#mainApp .metric-box .legend{font-size:8px;color:#7d888f}
+#mainApp .metric-row{grid-template-columns:1fr 1fr;gap:6px}
+#mainApp .metric-row .metric-field:nth-child(3){grid-column:1/-1}
+#mainApp .metric-row>.btn{grid-column:1/-1}
+#mainApp .metric-field label{font-size:7.5px}
+#mainApp .metric-field input,#mainApp .metric-field select{padding:7px;border-radius:8px;background:#07090a;border-color:#293136;font-size:8px}
+#mainApp .metric-status{padding-top:2px;font-size:8px;gap:3px}
+#mainApp .metric-status b{font-size:10px}
+#mainApp .length-value{font-size:32px!important;color:var(--ux-green)!important;letter-spacing:-1px}
+#mainApp .length-gauge-track{height:14px}
+#mainApp #lengthStats{font-size:9px;color:#aab2b7}
+
+#mainApp .record-box{
+  padding:10px;border-radius:11px;border-color:#272f34;background:#0b0f11;gap:6px;
+}
+#mainApp .record-box>b{font-size:9px;color:#cbd1d5}
+#mainApp .record-box .btn{padding:7px 8px;font-size:8px}
+#mainApp .record-box span{font-size:7.5px;color:#6e7980}
+
+/* Engineering tools are still present and functioning; simply tucked away. */
+#mainApp:not(.ux-advanced-open) .source-box,
+#mainApp:not(.ux-advanced-open) .diag-grid,
+#mainApp:not(.ux-advanced-open) .gate-panel,
+#mainApp:not(.ux-advanced-open) #refineStatus,
+#mainApp:not(.ux-advanced-open) #log{
+  display:none!important;
+}
+#mainApp.ux-advanced-open .cal-dashboard>.cal-card:first-child{display:block}
+#mainApp.ux-advanced-open #debugExportBtn{display:inline-flex}
+#mainApp.ux-advanced-open .source-box,
+#mainApp.ux-advanced-open .diag-grid,
+#mainApp.ux-advanced-open .gate-panel,
+#mainApp.ux-advanced-open #refineStatus,
+#mainApp.ux-advanced-open #log{display:grid}
+#mainApp.ux-advanced-open #log{display:block}
+#mainApp.ux-advanced-open .controls{max-height:none}
+#mainApp.ux-advanced-open .cal-dashboard{grid-template-columns:1fr}
+#mainApp .source-box,#mainApp .gate-panel,#mainApp .cal-card,#mainApp .profile-card,#mainApp .diag{
+  background:#090c0e;border-color:#242b30;border-radius:10px;
+}
+#mainApp .source-head b,#mainApp .gate-panel>b{font-size:9px}
+#mainApp .source-head span,#mainApp .legend{font-size:8px}
+#mainApp .diag-grid{grid-template-columns:repeat(2,1fr);gap:5px}
+#mainApp .diag{padding:7px}
+#mainApp .diag b{font-size:10px}
+#mainApp .diag span{font-size:6.5px}
+#mainApp .gate-list{font-size:8px}
+#mainApp .profile-grid{grid-template-columns:1fr 1fr}
+#mainApp .v7-grid{grid-template-columns:repeat(2,1fr)}
+
+/* Help overlay is created by ui-polish.js and has no relationship to core app state. */
+#mainApp .ux-help-backdrop{
+  position:fixed;z-index:500;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);
+  display:grid;place-items:center;padding:18px;
+}
+#mainApp .ux-help-backdrop[hidden]{display:none!important}
+#mainApp .ux-help-card{
+  width:min(760px,100%);max-height:min(760px,88dvh);overflow:auto;
+  background:#0d1113;border:1px solid #2c3439;border-radius:18px;padding:20px;box-shadow:0 30px 100px rgba(0,0,0,.55);
+}
+#mainApp .ux-help-head{display:flex;justify-content:space-between;gap:15px;align-items:flex-start;margin-bottom:14px}
+#mainApp .ux-help-head h2{font-size:19px;margin:0 0 4px}
+#mainApp .ux-help-head p{font-size:9px;color:#7c878e;margin:0}
+#mainApp .ux-help-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+#mainApp .ux-help-item{padding:12px;background:#080b0d;border:1px solid #20272b;border-radius:11px}
+#mainApp .ux-help-item b{font-size:10px;color:#e8ebed}
+#mainApp .ux-help-item p{font-size:9px;line-height:1.48;color:#859097;margin:5px 0 0}
+#mainApp .ux-help-note{margin-top:12px;padding:10px;border-radius:10px;background:rgba(52,211,153,.055);border:1px solid rgba(52,211,153,.18);font-size:8px;color:#89958f}
+
+/* Camera B: cosmetic only. Existing startup and PeerJS flow untouched. */
+#cameraApp .card-lite{background:rgba(7,10,11,.82);border-color:#30383d;border-radius:12px;color:#edf0f1}
+#cameraApp .btn.ghost{background:rgba(14,18,20,.8);border-color:#30383d;color:#e4e8ea}
+#startOverlay{background:radial-gradient(circle at 50% 18%,#152328 0,#060809 52%)}
+#startOverlay .setup{background:#0e1315;border-color:#30383d;border-radius:20px;box-shadow:0 26px 80px rgba(0,0,0,.45)}
+#startOverlay .setup h1{font-size:24px;letter-spacing:-.6px}
+#startOverlay .setup p{color:#8b969d}
+#startOverlay .btn.green{background:#1687ff;color:#fff}
+
+@media(max-width:1320px){
+  #mainApp .main-grid{grid-template-columns:280px minmax(460px,1fr) 285px}
+  #mainApp .videos{grid-template-rows:repeat(2,185px)}
+  #mainApp .video-card{height:185px;min-height:185px}
+}
+@media(max-width:1080px){
+  #mainApp .main-grid{grid-template-columns:280px minmax(0,1fr)}
+  #mainApp .videos{grid-column:1/-1;grid-row:2;grid-template-columns:1fr 1fr;grid-template-rows:220px}
+  #mainApp .controls{grid-column:1;grid-row:1;max-height:650px}
+  #mainApp .right{grid-column:2;grid-row:1}
+  #mainApp .video-card{height:220px;min-height:220px}
+}
+@media(max-width:820px){
+  #mainApp.app{padding:10px;grid-template-rows:auto auto 1fr}
+  #mainApp .top{grid-template-columns:1fr auto;min-height:58px}
+  #mainApp .badges{grid-column:1/-1;justify-content:flex-start}
+  #mainApp .ux-header-actions{position:absolute;right:10px;top:11px}
+  #mainApp .ux-workflow{justify-content:flex-start;height:48px}
+  #mainApp .main-grid{grid-template-columns:1fr;gap:10px}
+  #mainApp .right{grid-column:1;grid-row:1;position:relative;top:auto}
+  #mainApp .three-wrap{height:480px;min-height:480px}
+  #mainApp .controls{grid-column:1;grid-row:2;max-height:none}
+  #mainApp .videos{grid-column:1;grid-row:3;grid-template-columns:1fr 1fr;grid-template-rows:210px}
+  #mainApp .video-card{height:210px;min-height:210px}
+}
+@media(max-width:590px){
+  #mainApp .brand{font-size:18px}
+  #mainApp .sub{font-size:8px;padding-right:100px}
+  #mainApp .pill{font-size:7.5px;padding:5px 7px}
+  #mainApp .ux-step-line{width:25px}
+  #mainApp .ux-step-copy small{display:none}
+  #mainApp .three-wrap{height:420px;min-height:420px}
+  #mainApp .videos{grid-template-columns:1fr;grid-template-rows:repeat(2,210px)}
+  #mainApp .ux-help-grid{grid-template-columns:1fr}
+  #mainApp .dir-panel{display:none}
+  #mainApp .axis-key{display:none}
+}
+
+/* Camera A lens choice. Isolated from connection/calibration logic. */
+#mainApp .main-camera-facing{
+  display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid #2b3439;
+  background:#090c0e;border-radius:9px;min-height:34px;
+}
+#mainApp .main-camera-facing-label{font-size:7px;color:#707b82;font-weight:850;padding:0 4px 0 3px;white-space:nowrap}
+#mainApp .main-facing-btn{
+  appearance:none;border:0;background:transparent;color:#89949a;border-radius:6px;
+  padding:6px 8px;font-size:8px;font-weight:900;cursor:pointer;
+}
+#mainApp .main-facing-btn.active{background:#1687ff;color:#fff}
+#mainApp .main-facing-btn:disabled{opacity:.45;cursor:wait}
+
+/* Phone-first Camera A layout. Desktop/tablet rules above remain unchanged. */
+@media(max-width:700px){
+  #mainApp.app{padding:max(8px,env(safe-area-inset-top)) 8px max(10px,env(safe-area-inset-bottom));gap:7px}
+  #mainApp .top{min-height:58px;grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:0 1px 7px}
+  #mainApp .brand{font-size:17px;line-height:1.05}
+  #mainApp .sub{font-size:7.5px;line-height:1.25;padding-right:0;max-width:230px}
+  #mainApp .build-id{font-size:6.5px}
+  #mainApp .badges{grid-column:1/-1;display:flex;overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start;padding-bottom:1px;scrollbar-width:none}
+  #mainApp .badges::-webkit-scrollbar{display:none}
+  #mainApp .pill{flex:0 0 auto;font-size:7px;padding:5px 6px}
+  #mainApp .ux-header-actions{right:8px;top:8px;gap:4px}
+  #mainApp .ux-icon-btn{font-size:8px;padding:7px 8px}
+  #mainApp .ux-workflow{height:44px;justify-content:space-between;gap:4px;padding:0 2px;overflow:hidden}
+  #mainApp .ux-step{gap:4px;min-width:0}
+  #mainApp .ux-step-num{width:21px;height:21px;font-size:8px;flex:0 0 auto}
+  #mainApp .ux-step-copy b{font-size:8px}
+  #mainApp .ux-step-copy small{display:none}
+  #mainApp .ux-step-line{width:16px;min-width:8px}
+
+  #mainApp .main-grid{grid-template-columns:1fr;gap:8px}
+  /* Setup controls first on a phone, then both camera checks, then the 3D workspace. */
+  #mainApp .controls{grid-column:1;grid-row:1;max-height:none;padding:10px;gap:7px;border-radius:13px;overflow:visible}
+  #mainApp .videos{grid-column:1;grid-row:2;grid-template-columns:1fr 1fr;grid-template-rows:clamp(150px,27svh,205px);gap:7px}
+  #mainApp .video-card{height:clamp(150px,27svh,205px);min-height:150px;border-radius:12px}
+  #mainApp .video-card .label,#mainApp .video-card .hand-status{top:6px;padding:5px 6px;font-size:7px}
+  #mainApp .video-card .label{left:6px}#mainApp .video-card .hand-status{right:6px}
+  #mainApp .right{grid-column:1;grid-row:3;position:relative;top:auto}
+  #mainApp .three-wrap{height:clamp(360px,57svh,520px);min-height:360px;border-radius:13px}
+
+  #mainApp .qr-wrap{grid-template-columns:76px 1fr;gap:8px;padding:8px}
+  #mainApp .qr{width:76px;height:76px}
+  #mainApp .instructions{font-size:8px;line-height:1.38}
+  #mainApp .link{display:none}
+  #mainApp .cal-actions{gap:5px}
+  #mainApp .btn{min-height:38px;padding:8px 9px;font-size:8.5px}
+  #mainApp #startMainBtn{flex:1 1 125px}
+  #mainApp .main-camera-facing{min-height:38px;flex:0 0 auto}
+  #mainApp .main-camera-facing-label{display:none}
+  #mainApp .main-facing-btn{padding:8px 10px;font-size:8.5px}
+  #mainApp #copyBtn{flex:1 1 105px}
+  #mainApp .cue{font-size:8px;padding:8px}
+  #mainApp .metric-box{padding:9px}
+  #mainApp .length-value{font-size:28px!important}
+  #mainApp .inspector-tools{overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px;scrollbar-width:none}
+  #mainApp .inspector-tools::-webkit-scrollbar{display:none}
+  #mainApp .inspector-tools .btn{flex:0 0 auto;min-height:31px}
+  #mainApp .three-help{display:none}
+  #mainApp .ux-help-backdrop{padding:8px}
+  #mainApp .ux-help-card{padding:14px;border-radius:14px;max-height:92dvh}
+}
+
+@media(max-width:430px){
+  #mainApp .videos{grid-template-columns:1fr;grid-template-rows:repeat(2,clamp(165px,28svh,215px))}
+  #mainApp .video-card{height:clamp(165px,28svh,215px)}
+  #mainApp .qr-wrap{grid-template-columns:70px 1fr}
+  #mainApp .qr{width:70px;height:70px}
+  #mainApp .three-wrap{height:clamp(340px,54svh,470px);min-height:340px}
+}
+
+
+/* v1.1.4 Advanced cleanup: customer-facing health first, raw solver telemetry second. */
+#mainApp .ux-developer-toggle{display:none}
+#mainApp.ux-advanced-open .ux-developer-toggle{display:inline-flex}
+#mainApp.ux-advanced-open .ux-advanced-summary{
+  display:grid;gap:2px;padding:9px 10px;border:1px solid #263138;border-radius:10px;
+  background:#0a0e10;color:#cbd4d9;
+}
+#mainApp .ux-advanced-summary{display:none}
+#mainApp .ux-advanced-summary b{font-size:9px;color:#e8edef}
+#mainApp .ux-advanced-summary span{font-size:7.5px;line-height:1.4;color:#7f8b92}
+#mainApp.ux-advanced-open:not(.ux-developer-open) .ux-developer-only{display:none!important}
+#mainApp.ux-advanced-open.ux-developer-open .diag.ux-developer-only{display:block!important}
+#mainApp.ux-advanced-open.ux-developer-open .v7-grid.ux-developer-only{display:grid!important}
+#mainApp.ux-advanced-open.ux-developer-open .lock-banner.ux-developer-only{display:block!important}
+#mainApp.ux-advanced-open.ux-developer-open .gate-panel.ux-developer-only{display:grid!important}
+#mainApp.ux-advanced-open.ux-developer-open #refineStatus{display:block!important}
+#mainApp.ux-advanced-open.ux-developer-open #log{display:block!important}
+#mainApp.ux-advanced-open.ux-developer-open #debugExportBtn{display:inline-flex!important}
+#mainApp.ux-advanced-open:not(.ux-developer-open) #debugExportBtn{display:none!important}

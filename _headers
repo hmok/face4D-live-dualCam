@@ -1,0 +1,41 @@
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex, nofollow
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+  Cache-Control: no-cache
+
+/vendor/litert/dist/index.js
+  Content-Type: text/javascript; charset=utf-8
+
+/vendor/litert/wasm-utils/index.js
+  Content-Type: text/javascript; charset=utf-8
+
+/vendor/litert/wasm/litert_wasm_jspi_internal.js
+  Content-Type: text/javascript; charset=utf-8
+
+/vendor/litert/wasm/litert_wasm_jspi_internal.wasm
+  Content-Type: application/wasm
+
+/vendor/mediapipe/vision_bundle.mjs
+  Content-Type: text/javascript; charset=utf-8
+
+/vendor/mediapipe/wasm/vision_wasm_internal.js
+  Content-Type: text/javascript; charset=utf-8
+
+/vendor/mediapipe/wasm/vision_wasm_internal.wasm
+  Content-Type: application/wasm
+
+/vendor/models/glr_adjx_fixed.tflite
+  Content-Type: application/octet-stream
+
+/vendor/mediapipe/blaze_face_short_range.tflite
+  Content-Type: application/octet-stream
+
+/vendor/litert/wasm/litert_wasm_threaded_internal.js
+  Content-Type: text/javascript; charset=utf-8
+
+/vendor/litert/wasm/litert_wasm_threaded_internal.wasm
+  Content-Type: application/wasm
