@@ -59,6 +59,9 @@ if(action==='scale'){
  draw();return
 }
 if(action==='clear'){items=[];pending=[];status().textContent='Measurements cleared'}else if(action==='export'){const rows=[['type','landmark_1','landmark_2','landmark_3','value','unit']];for(const it of items){const v=value(it);rows.push([it.type,...[0,1,2].map(i=>it.ids[i]??''),Number.isFinite(v)?v.toFixed(3):'',it.type==='angle'?'deg':metricReady()?'mm':'stereo units'])}const blob=new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='poseiq-face-cad.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}else{mode=action;pending=[];status().textContent=action==='distance'&&!scale?'Click two markers for relative distance. Set scale for millimetres.':`Click ${action==='angle'?3:2} markers. Drag to orbit.`}panel.querySelectorAll('[data-cad]').forEach(b=>b.classList.toggle('active',b.dataset.cad===mode));draw()});
-window.PoseIQFaceCAD={update(p,s){pts=p;scale=Number.isFinite(s)&&s>0?s:null;if(metricReady())setScaleFeedback('✓ Metric scale locked · '+scale.toPrecision(5)+' mm/unit',true);},reset(){pts=null;scale=null;pending=[];items=[];mode=null;status().textContent='Calibrate, then select a tool';setScaleFeedback('Distance requires metric scale. Angles do not.')},getMeasurements:()=>items.map(x=>({...x,ids:[...x.ids]}))};
-function frame(){if(document.contains(canvas))draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+window.PoseIQFaceCAD={update(p,s){pts=p;requestCadDraw();scale=Number.isFinite(s)&&s>0?s:null;if(metricReady())setScaleFeedback('✓ Metric scale locked · '+scale.toPrecision(5)+' mm/unit',true);},reset(){pts=null;requestCadDraw();scale=null;pending=[];items=[];mode=null;status().textContent='Calibrate, then select a tool';setScaleFeedback('Distance requires metric scale. Angles do not.')},getMeasurements:()=>items.map(x=>({...x,ids:[...x.ids]}))};
+/* v2.6.0 CAD overlay on demand: was continuous rAF redraw. */
+let cadRaf=0;function requestCadDraw(){if(!cadRaf)cadRaf=requestAnimationFrame(()=>{cadRaf=0;if(document.contains(canvas))draw()})}
+root.addEventListener('pointermove',requestCadDraw,true);root.addEventListener('wheel',requestCadDraw,{passive:true,capture:true});addEventListener('resize',requestCadDraw);
+requestCadDraw();
 })();

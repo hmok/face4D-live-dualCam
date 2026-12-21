@@ -64,6 +64,7 @@ function updateTrackingTelemetry(){
   setTextIfChanged('trackAReadout',hzAgeText(mainLandmarkTimes,lastAAt||lastMainInferResultAt));
   setTextIfChanged('trackBReadout',hzAgeText(remoteLandmarkTimes,lastBAt||lastBPacketAt));
   setTextIfChanged('stereoHzReadout',rateHz(stereoPairTimes).toFixed(1)+' Hz');
+  try{if(typeof gnmStageText==='function')setTextIfChanged('gnmFrameStatus','A '+rateHz(mainLandmarkTimes).toFixed(1)+' Hz · B '+rateHz(remoteLandmarkTimes).toFixed(1)+' Hz · pairs '+rateHz(stereoPairTimes).toFixed(1)+' Hz · '+gnmStageText())}catch(e){}
   if(runningA&&aStale){setTextIfChanged('handAStatus','Camera A tracking stale');$('handAStatus').className='hand-status bad'}
   else if(runningA&&!lastA){setTextIfChanged('handAStatus','Camera A tracking · no face');$('handAStatus').className='hand-status warn'}
   if(bConnected&&cameraBMainTracked&&lastB&&t-lastBPacketAt<=3000){setTextIfChanged('handBStatus','Camera B connected · main-tracked · Face ✓');$('handBStatus').className='hand-status good'}
@@ -97,7 +98,7 @@ function startMainBPreviewTracking(){
     if(token!==mainBLoopToken)return;
     if(inputMode!=='live'||!cameraBPreviewEnabled||!v.srcObject)return;
     const t=now();
-    if(cameraBFallbackNeeded(t)&&!processingBMain&&t-lastMainBSendAt>=150&&v.readyState>=2){
+    if(cameraBFallbackNeeded(t)&&!processingBMain&&t-lastMainBSendAt>=(processingA?150:110)&&v.readyState>=2){
       if(!cameraBMainTracked){cameraBMainTracked=true;logLine('Camera B landmarks: main-side tracking of preview (phone GNM not sending). A+B share one inference queue, rates drop.')}
       processingBMain=true;lastMainBSendAt=t;
       /* Frame presentation time on main clock (epoch ms). rVFC gives a

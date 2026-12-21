@@ -15,7 +15,7 @@ function initThree(){
   $('dirClearBtn').onclick=()=>{clearTrajectory();three.directionStart=null;setDirectionStatus('Trail cleared. Perform the selected physical motion and inspect the 3D path.')};
   document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>setDirectionMode(b.dataset.dir));
   $('setScaleBtn').onclick=applyMetricScale;
-  resizeThree();setThreeView('perspective');animateThree();setTextIfChanged('renderStatus','World ready')
+  resizeThree();setThreeView('perspective');requestThreeRender();setTextIfChanged('renderStatus','World ready')
 }
 function worldToScenePoint(p){
   if(!p)return null;const c=three.worldCenter||[0,0,0],s=three.displayScale||1;
@@ -52,10 +52,11 @@ function wireThreeControls(c){
       const right=new THREE.Vector3().crossVectors(forward,three.camera.up).normalize(),up=three.camera.up.clone().normalize(),scale=three.distance*.0017;
       three.target.add(right.multiplyScalar(-dx*scale)).add(up.multiplyScalar(dy*scale))
     }
+    requestThreeRender()
   });
   const release=e=>{three.pointerMode=null;try{c.releasePointerCapture?.(e.pointerId)}catch(_){}};
   c.addEventListener('pointerup',release);c.addEventListener('pointercancel',release);
-  c.addEventListener('wheel',e=>{e.preventDefault();three.distance=clamp(three.distance*Math.exp(e.deltaY*.0012),.35,100)},{passive:false})
+  c.addEventListener('wheel',e=>{e.preventDefault();three.distance=clamp(three.distance*Math.exp(e.deltaY*.0012),.35,100);requestThreeRender()},{passive:false})
 }
 function updateOrbitCamera(){
   if(!three.camera||!three.target)return;const cp=Math.cos(three.pitch);
@@ -70,26 +71,30 @@ function setThreeView(v){
   else{three.yaw=-.42;three.pitch=.22}
   /* View-only framing: keep the live face large while leaving enough room for the
      face workspace and softly fading XY workplane. */
-  three.distance=v==='perspective'||!v?3.65:4.05
+  three.distance=v==='perspective'||!v?3.65:4.05;requestThreeRender()
 }
 function resizeThree(){
   if(!three.renderer)return;const wrap=$('threeWrap'),w=Math.max(1,wrap.clientWidth),h=Math.max(1,wrap.clientHeight);
-  three.renderer.setSize(w,h,false);three.camera.aspect=w/h;three.camera.updateProjectionMatrix()
+  three.renderer.setSize(w,h,false);three.camera.aspect=w/h;three.camera.updateProjectionMatrix();requestThreeRender()
 }
-function animateThree(){requestAnimationFrame(animateThree);if(!three.renderer)return;updateOrbitCamera();three.renderer.render(three.scene,three.camera)}
+/* v2.6.0 render on demand: was continuous rAF render even when idle.
+   Renders on new 3D data, view/resize, and during orbit/pan interaction. */
+let threeDirty=true,threeRaf=0;
+function requestThreeRender(){threeDirty=true;if(!threeRaf)threeRaf=requestAnimationFrame(animateThree)}
+function animateThree(){threeRaf=0;if(!three.renderer)return;if(threeDirty||three.pointerMode){threeDirty=false;updateOrbitCamera();three.renderer.render(three.scene,three.camera)}if(three.pointerMode)requestThreeRender()}
 function disposeObject(o){if(!o)return;o.geometry?.dispose?.();if(Array.isArray(o.material))o.material.forEach(m=>m?.dispose?.());else o.material?.dispose?.()}
 function disposeGroup(g){if(!g)return;g.traverse?.(disposeObject);g.parent?.remove(g)}
 function resetWorldTransform(){
   window.PoseIQFaceCAD?.reset();
   three.worldCenter=null;three.displayScale=null;three.lastGoodPts=null;clearTrajectory();disposeGroup(three.rig);three.rig=null;disposeGroup(three.worldRef);three.worldRef=null;
   if(three.group)while(three.group.children.length)disposeObject(three.group.children.pop());
-  setTextIfChanged('renderStatus','World reset')
+  setTextIfChanged('renderStatus','World reset');requestThreeRender()
 }
 function clear3D(){
   window.PoseIQFaceCAD?.reset();
   if(three.group)while(three.group.children.length)disposeObject(three.group.children.pop());
   three.worldCenter=null;three.displayScale=null;three.lastGoodPts=null;clearTrajectory();disposeGroup(three.rig);three.rig=null;disposeGroup(three.worldRef);three.worldRef=null;
-  setTextIfChanged('renderStatus','World cleared')
+  setTextIfChanged('renderStatus','World cleared');requestThreeRender()
 }
 function clear3DKeepCenter(){if(!three.group)return;while(three.group.children.length)disposeObject(three.group.children.pop())}
 function draw3D(pts,force=false){
@@ -114,7 +119,7 @@ function draw3D(pts,force=false){
     const label=makeTextSprite(`${mm.toFixed(1)} mm`,'#ffd166',.42,.15,32);label.position.copy(A.clone().add(B).multiplyScalar(.5));label.position.y+=.11;three.group.add(label);
   }
   setTextIfChanged('renderStatus',`3D ${valid.length}/${LANDMARK_COUNT}${metricScaleMm!=null?' · metric':''}`)
-}
+requestThreeRender()}
 function makeTextSprite(text,color='#ffffff',w=.34,h=.12,fontPx=30){
   const c=document.createElement('canvas');c.width=320;c.height=96;const x=c.getContext('2d');
   x.clearRect(0,0,c.width,c.height);x.font=`700 ${fontPx}px system-ui`;x.textAlign='center';x.textBaseline='middle';x.fillStyle=color;x.fillText(text,160,48);

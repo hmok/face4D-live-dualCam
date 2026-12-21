@@ -1,33 +1,31 @@
-# PoseIQ Face3D GNM 729 — v2.5.1 (only version to run)
+# PoseIQ Face3D GNM 729 — v2.6.0 SPEED (only version to run)
 
-## v2.5.1: minimal delta from proven v2.4.0
+## v2.6.0: speed pass on proven v2.5.1
 
-v2.4.0 connected on iPhone (main-tracked, overlay) 2026-12-21 09:48.
-v2.5.0 then reported no connection, and rolled-back v2.4.0 also did
-not connect in that session, so v2.5.1 goes back to exact v2.4.0 and
-keeps only: main-tracked Face checkmark badge, guarded Camera A
-landmark interpolation to Camera B timestamp for main-tracked
-calibration pairs (falls back to v2.4 nearest-pair on any error),
-calibration rejection counters/log, rig-angle side-placement cue,
-plus additive signaling resilience (main/phone reconnect on
-signaling disconnect, phone retries once after 2.5 s on
-peer-unavailable, QR shown only after room registered, peer error
-text visible in pill/status). ROI reuse, ui-state freshness change
-and 100 ms throttle from v2.5.0 are NOT in this build. ICE/STUN
-unchanged, no TURN.
+v2.5.1 connected + calibrated on iPhone 2026-12-21 (rig 62.1 degrees,
+670-721/729 points in 3D). v2.6.0 changes ONLY speed internals:
+ROI reuse (face detector re-runs first frame / every 12th / after
+lost face / big move, detector input max 640 wide), batched overlay
+drawing, 3D + Face CAD render on demand instead of continuous,
+Camera B throttle 110 ms when queue idle, and a stage-timing line
+(detector/crop/infer/overlay medians + A/B/pair Hz) under the title.
+Connection/signaling/ICE, calibration solver/gates/pairing, phone
+capability gate and main-tracked fallback are frozen from v2.5.1.
+No TURN.
 
 ## Test steps (exact)
 
 1. Deploy this zip. Close the Face tab FULLY on PC and iPhone.
-2. Open fresh on PC. Confirm **Build: v2.5.1** on PC.
+2. Open fresh on PC. Confirm **Build: v2.6.0** on PC.
 3. Wait for pill **Camera B waiting** (QR appears only then).
-4. Scan the FRESH QR. On phone confirm **Build: v2.5.1** too —
-   both devices must show v2.5.1 before starting Camera B.
+4. Scan the FRESH QR. On phone confirm **Build: v2.6.0** too.
 5. Start Camera B. Expect Connected, preview, main-tracked badge
    with Face checkmark.
 6. Calibration: iPhone well to your side, 60-90 degrees from PC
    camera, face visible in both. Move slowly left/right, up/down,
-   closer/farther, tilt/rotate. Watch accepted/rejected log line.
+   closer/farther, tilt/rotate.
+7. Screenshot the stage-timing line (A Hz, B Hz, pairs Hz, det/crop/
+   infer/overlay ms) plus rig angle — that is the speed proof.
 
 ---
 

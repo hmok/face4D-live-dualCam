@@ -47,13 +47,26 @@ function refreshAllCanvasLayouts(){
   }
 }
 function drawHand(video,canvas,lm,mirror=false){
+  const drawT0=performance.now();
   const f=fitCanvasToVideo(video,canvas);if(!f)return;
   const {ctx,w,h,x,y,dw,dh}=f;ctx.clearRect(0,0,w,h);lm=sanitizeLandmarks(lm);if(!lm)return;
-  const pt=p=>({x:x+(mirror?1-p.x:p.x)*dw,y:y+p.y*dh});
-  ctx.save();ctx.strokeStyle='#b99cff';ctx.fillStyle='#43efba';ctx.lineWidth=1.2;ctx.lineCap='round';
-  for(const [a,b] of POSEIQ_FACE_LINKS){if(!gnmUsable(lm[a])||!gnmUsable(lm[b]))continue;const A=pt(lm[a]),B=pt(lm[b]);ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke()}
-  for(let i=0;i<lm.length;i++){const q=pt(lm[i]);ctx.fillStyle=lm[i].sigma<=4?'#43efba':lm[i].sigma<=10?'#ffd166':'#ff7272';ctx.beginPath();ctx.arc(q.x,q.y,1.3,0,Math.PI*2);ctx.fill()}
-  ctx.restore()
+  /* v2.6.0 batched overlay: one path/stroke for all links, one path/fill
+     per sigma colour bucket. Same geometry, colours and radii as v2.5.1,
+     no per-link/per-point canvas state changes or point allocations. */
+  const px=new Float32Array(lm.length),py=new Float32Array(lm.length);
+  for(let i=0;i<lm.length;i++){px[i]=x+(mirror?1-lm[i].x:lm[i].x)*dw;py[i]=y+lm[i].y*dh}
+  ctx.save();ctx.strokeStyle='#b99cff';ctx.lineWidth=1.2;ctx.lineCap='round';
+  ctx.beginPath();
+  for(const [a,b] of POSEIQ_FACE_LINKS){if(!gnmUsable(lm[a])||!gnmUsable(lm[b]))continue;ctx.moveTo(px[a],py[a]);ctx.lineTo(px[b],py[b])}
+  ctx.stroke();
+  const buckets=['#43efba','#ffd166','#ff7272'];
+  for(let b=0;b<3;b++){
+    ctx.fillStyle=buckets[b];ctx.beginPath();
+    for(let i=0;i<lm.length;i++){const s=lm[i].sigma,bi=s<=4?0:s<=10?1:2;if(bi===b){ctx.moveTo(px[i]+1.3,py[i]);ctx.arc(px[i],py[i],1.3,0,Math.PI*2)}}
+    ctx.fill();
+  }
+  ctx.restore();
+  try{if(typeof gnmStagePush==='function')gnmStagePush('overlay',performance.now()-drawT0)}catch(e){}
 }
 
 async function openCamera(video,facing='environment'){

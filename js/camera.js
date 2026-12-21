@@ -1,5 +1,5 @@
 let rPeer=null,rConn=null,rStream=null,rHands=null,rRunning=false,rProcessing=false,rFacing='environment',rLast=null,rLastSend=0,rMediaCall=null,rPreviewEnabled=params.get('preview')!=='0';
-/* v2.5.1 phone tracker capability gate: GNM needs WebGPU + JSPI
+/* v2.6.0 phone tracker capability gate: GNM needs WebGPU + JSPI
    (WebAssembly.Suspending). iPhone Safari lacks JSPI and hung forever
    loading LiteRT (v2.2.0 evidence), so on such browsers never create
    the tracker or load LiteRT/model: preview + data only, main tracks B. */
