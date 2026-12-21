@@ -4,7 +4,7 @@ let mainRoom='',peer=null,conn=null,mediaCall=null,streamA=null,handsA=null,runn
 let localBuffer=[],clockOffset=0,clockRTT=0,clockReady=false,pingSeq=0,pings=new Map(),clockSamples=[];
 let mainInputTs=0,remoteInputTs=0;
 let mainInferStartAt=0,lastMainInferResultAt=0,lastMainTrackerRestartAt=0,mainTrackerRestarting=false,mainTrackerRecovering=false,mainTrackerRestartAttempts=0;
-let lastBPacketAt=0,cameraBTrackerFailed=false,lastPhoneBPacketAt=0,cameraBMainTracked=false,handsBMain=null,processingBMain=false,mainBLoopToken=0,mainBInputTs=0,previewBStartedAt=0,lastMainBTrackError='',mainLandmarkTimes=[],remoteLandmarkTimes=[],remotePacketTimes=[],stereoPairTimes=[];
+let lastBPacketAt=0,cameraBTrackerFailed=false,cameraBPhoneUnavailable=false,lastMainBSendAt=0,lastPhoneBPacketAt=0,cameraBMainTracked=false,handsBMain=null,processingBMain=false,mainBLoopToken=0,mainBInputTs=0,previewBStartedAt=0,lastMainBTrackError='',mainLandmarkTimes=[],remoteLandmarkTimes=[],remotePacketTimes=[],stereoPairTimes=[];
 let calibrating=false,calStarted=0,calPairs=[],lastPairRemoteTs=0,calibration=null,calRejected=0,lastAcceptedPairAt=0,calMetrics=null,provisionalBusy=false,lastProvisionalAt=0,greenSince=0,liveSmooth=Array(LANDMARK_COUNT).fill(null),liveLastAt=0,lastStereoPair=null;
 let lastRansacSummary=null,lastProvisionalFailure=null;
 let three={scene:null,camera:null,renderer:null,group:null,rig:null,worldRef:null,trail:null,

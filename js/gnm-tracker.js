@@ -5,7 +5,7 @@ let gnmRuntime=null,gnmInit=null,gnmQueue=Promise.resolve(),gnmDetector=null;
 const GNM_SCHEMA='google.glr-v4.729';
 let lastGnmStatusSent='';
 function gnmStatus(msg){const el=document.getElementById('gnmStatus');if(el)el.textContent=msg;if(typeof ROLE!=='undefined'&&ROLE==='camera'){const r=document.getElementById('remoteDetail'),p=document.getElementById('startProgress');if(r)r.textContent=msg;if(p)p.textContent=msg;
-  /* v2.3.0: forward phone GNM status to main log (deduped; only marked
+  /* Forward phone GNM status to main log (deduped; only marked
      sent once the data channel is open, so an early failure still
      reports on the next tracker attempt after connect). */
   try{if(msg!==lastGnmStatusSent&&typeof remoteSend==='function'&&typeof rConn!=='undefined'&&rConn?.open){remoteSend({type:'status',message:'GNM: '+msg});lastGnmStatusSent=msg}}catch(e){}}
