@@ -6,16 +6,16 @@
 <meta name="theme-color" content="#070817">
 <link rel="icon" href="data:,">
 <title>PoseIQ Face 3D</title>
-<link rel="stylesheet" href="css/app.css?v=2.1.1">
-<link rel="stylesheet" href="css/product-ui.css?v=2.1.1">
-<link rel="stylesheet" href="css/state-ui.css?v=2.1.1">
-<link rel="stylesheet" href="css/joint-rom.css?v=2.1.1">
+<link rel="stylesheet" href="css/app.css?v=2.2.0">
+<link rel="stylesheet" href="css/product-ui.css?v=2.2.0">
+<link rel="stylesheet" href="css/state-ui.css?v=2.2.0">
+<link rel="stylesheet" href="css/joint-rom.css?v=2.2.0">
 <style>
 
 
 
 </style>
-<link rel="stylesheet" href="css/face-cad.css?v=2.1.1">
+<link rel="stylesheet" href="css/face-cad.css?v=2.2.0">
 </head>
 <body>
 <span id="poseiq-dev-access" class="poseiq-dev-access" aria-hidden="true"></span>
@@ -181,7 +181,7 @@
   <div class="camera-bottom"><div class="card-lite" id="remoteCue">Keep your face visible to both cameras.</div><button class="btn danger" id="endRemoteBtn" disabled>End</button></div>
 </div>
 
-<div id="startOverlay" class="start-overlay hidden"><div class="setup"><h1>PoseIQ Camera B</h1><p>This device sends PoseIQ face-tracking landmarks and an optional camera preview to the main PoseIQ device. No microphone.</p><p id="startProgress" aria-live="polite">Ready to join Camera A.</p><div id="startError" class="errorbox hidden" role="alert"></div><div class="row" style="justify-content:center"><button class="btn green" id="startRemoteBtn">Start rear camera</button><button class="btn ghost" id="startRemoteFrontBtn">Use front camera</button><button class="btn ghost hidden" id="cancelRemoteStartBtn" type="button">Cancel / retry</button></div></div></div>
+<div id="startOverlay" class="start-overlay hidden"><div class="setup"><h1>PoseIQ Camera B</h1><p>This device sends PoseIQ face-tracking landmarks and an optional camera preview to the main PoseIQ device. No microphone.</p><p id="startProgress" aria-live="polite">Ready to join Camera A.</p><div id="startError" class="errorbox hidden" role="alert"></div><div class="row" style="justify-content:center"><button class="btn green" id="startRemoteBtn">Start rear camera</button><button class="btn ghost" id="startRemoteFrontBtn">Use front camera</button></div></div></div>
 
 <script>
 if(new URLSearchParams(location.search).get('role')==='camera'){
@@ -197,38 +197,38 @@ if(new URLSearchParams(location.search).get('role')==='camera'){
   },true);
 }
 </script>
-<script src="src/00-core.js?v=2.1.1"></script>
-<script src="src/10-inference.js?v=2.1.1"></script>
-<script src="src/20-roi.js?v=2.1.1"></script>
-<script src="js/gnm-topology.js?v=2.1.1"></script>
-<script src="js/gnm-tracker.js?v=2.1.1"></script>
-<script src="js/config.js?v=2.1.1"></script>
-<script src="js/dependencies.js?v=2.1.1"></script>
-<script src="js/utils.js?v=2.1.1"></script>
-<script src="js/state.js?v=2.1.1"></script>
-<script src="js/experiment-options.js?v=2.1.1"></script>
-<script src="js/session.js?v=2.1.1"></script>
-<script src="js/recording.js?v=2.1.1"></script>
-<script src="js/peer.js?v=2.1.1"></script>
-<script src="js/video-source.js?v=2.1.1"></script>
-<script src="js/poseiq-tracking.js?v=2.1.1"></script>
-<script src="js/timing.js?v=2.1.1"></script>
-<script src="js/diagnostics.js?v=2.1.1"></script>
-<script src="js/ui.js?v=2.1.1"></script>
-<script src="js/geometry.js?v=2.1.1"></script>
-<script src="js/calibration.js?v=2.1.1"></script>
-<script src="js/remote-calibration.js?v=2.1.1"></script>
-<script src="js/metric.js?v=2.1.1"></script>
-<script src="js/replay.js?v=2.1.1"></script>
-<script src="js/three-view.js?v=2.1.1"></script>
-<script src="js/camera.js?v=2.1.1"></script>
-<script src="js/face-cad.js?v=2.1.1"></script>
+<script src="src/00-core.js?v=2.2.0"></script>
+<script src="src/10-inference.js?v=2.2.0"></script>
+<script src="src/20-roi.js?v=2.2.0"></script>
+<script src="js/gnm-topology.js?v=2.2.0"></script>
+<script src="js/gnm-tracker.js?v=2.2.0"></script>
+<script src="js/config.js?v=2.2.0"></script>
+<script src="js/dependencies.js?v=2.2.0"></script>
+<script src="js/utils.js?v=2.2.0"></script>
+<script src="js/state.js?v=2.2.0"></script>
+<script src="js/experiment-options.js?v=2.2.0"></script>
+<script src="js/session.js?v=2.2.0"></script>
+<script src="js/recording.js?v=2.2.0"></script>
+<script src="js/peer.js?v=2.2.0"></script>
+<script src="js/video-source.js?v=2.2.0"></script>
+<script src="js/poseiq-tracking.js?v=2.2.0"></script>
+<script src="js/timing.js?v=2.2.0"></script>
+<script src="js/diagnostics.js?v=2.2.0"></script>
+<script src="js/ui.js?v=2.2.0"></script>
+<script src="js/geometry.js?v=2.2.0"></script>
+<script src="js/calibration.js?v=2.2.0"></script>
+<script src="js/remote-calibration.js?v=2.2.0"></script>
+<script src="js/metric.js?v=2.2.0"></script>
+<script src="js/replay.js?v=2.2.0"></script>
+<script src="js/three-view.js?v=2.2.0"></script>
+<script src="js/camera.js?v=2.2.0"></script>
+<script src="js/face-cad.js?v=2.2.0"></script>
 <script>for(const id of ["scalePointA","scalePointB","lengthPointA","lengthPointB"]){const e=document.getElementById(id);for(let i=0;i<LANDMARK_COUNT;i++){e.add(new Option(i+" · GNM vertex "+GNM_VERTEX_IDS[i],i))}}</script>
-<script src="js/main.js?v=2.1.1"></script>
-<script src="js/ui-polish.js?v=2.1.1"></script>
-<script src="js/camera-a-choice.js?v=2.1.1"></script>
-<script src="js/ui-state.js?v=2.1.1"></script>
-<script src="js/working-area-guide.js?v=2.1.1"></script>
+<script src="js/main.js?v=2.2.0"></script>
+<script src="js/ui-polish.js?v=2.2.0"></script>
+<script src="js/camera-a-choice.js?v=2.2.0"></script>
+<script src="js/ui-state.js?v=2.2.0"></script>
+<script src="js/working-area-guide.js?v=2.2.0"></script>
 
 
 </body>

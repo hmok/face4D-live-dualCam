@@ -10,7 +10,7 @@ async function initGNM(){
   gnmInit=(async()=>{
     if(!navigator.gpu||!isSecureContext)throw Error('Use current Chrome/Edge with WebGPU and hardware acceleration (localhost or trusted HTTPS).');
     gnmStatus('Checking GNM deployment files…');
-    if(!globalThis.crossOriginIsolated)console.warn('[Face3D GNM] Isolation headers missing. Check /_headers and open the Netlify URL directly (not an iframe).');
+    if(!globalThis.crossOriginIsolated)console.warn('[Face3D GNM] Not cross-origin isolated (v2.2.0 Hand-exact: no COOP/COEP). GNM must load without isolation; if it fails here, headers are the A/B variable.');
     await Promise.all([
       ['litert/dist/index.js', null, /javascript|ecmascript/i],
       ['litert/wasm-utils/index.js', null, /javascript|ecmascript/i],

@@ -1,8 +1,8 @@
-// PoseIQ Face3D GNM729 v2.1.1 — zero-dependency local server.
+// PoseIQ Face3D GNM729 v2.2.0 — zero-dependency local server.
 // Run:  node server.mjs
 // Open: http://localhost:8322/app.html
-// Serves COOP/COEP/CORP isolation headers (required for threaded WASM /
-// crossOriginIsolated) and correct .wasm/.mjs MIME types, matching _headers.
+// Hand-exact headers: nosniff + referrer-policy, NO COOP/COEP/CORP isolation,
+// matching _headers. Correct .wasm/.mjs MIME types.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -24,9 +24,7 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 const HEADERS = {
-  'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cross-Origin-Embedder-Policy': 'require-corp',
-  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow',
   'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
@@ -50,7 +48,7 @@ createServer(async (req, res) => {
     res.writeHead(500, HEADERS); res.end('Server error: ' + e.message);
   }
 }).listen(port, () => {
-  console.log('PoseIQ Face3D GNM729 v2.1.1');
+  console.log('PoseIQ Face3D GNM729 v2.2.0');
   console.log('Open: http://localhost:' + port + '/app.html');
   console.log('Camera B phone test needs the HTTPS Netlify deploy (QR link), not localhost.');
 });

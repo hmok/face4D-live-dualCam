@@ -1,5 +1,5 @@
 # Drag-and-drop / zip deploy: no build step, publish this folder as-is.
-# Headers (COOP/COEP/CORP, MIME) are in _headers.
+# Headers (Hand-exact: nosniff + referrer-policy, NO COOP/COEP/CORP; MIME) are in _headers.
 [build]
   publish = "."
   functions = "netlify/functions"
