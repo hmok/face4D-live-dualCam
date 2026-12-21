@@ -3,14 +3,20 @@
  * Model Z is deliberately not used: 3D derives exclusively from stereo rays. */
 let gnmRuntime=null,gnmInit=null,gnmQueue=Promise.resolve(),gnmDetector=null;
 const GNM_SCHEMA='google.glr-v4.729';
-function gnmStatus(msg){const el=document.getElementById('gnmStatus');if(el)el.textContent=msg;if(typeof ROLE!=='undefined'&&ROLE==='camera'){const r=document.getElementById('remoteDetail'),p=document.getElementById('startProgress');if(r)r.textContent=msg;if(p)p.textContent=msg}console.log('[Face3D GNM]',msg)}
+let lastGnmStatusSent='';
+function gnmStatus(msg){const el=document.getElementById('gnmStatus');if(el)el.textContent=msg;if(typeof ROLE!=='undefined'&&ROLE==='camera'){const r=document.getElementById('remoteDetail'),p=document.getElementById('startProgress');if(r)r.textContent=msg;if(p)p.textContent=msg;
+  /* v2.3.0: forward phone GNM status to main log (deduped; only marked
+     sent once the data channel is open, so an early failure still
+     reports on the next tracker attempt after connect). */
+  try{if(msg!==lastGnmStatusSent&&typeof remoteSend==='function'&&typeof rConn!=='undefined'&&rConn?.open){remoteSend({type:'status',message:'GNM: '+msg});lastGnmStatusSent=msg}}catch(e){}}
+  console.log('[Face3D GNM]',msg)}
 async function initGNM(){
   if(gnmRuntime)return gnmRuntime;
   if(gnmInit)return gnmInit;
   gnmInit=(async()=>{
     if(!navigator.gpu||!isSecureContext)throw Error('Use current Chrome/Edge with WebGPU and hardware acceleration (localhost or trusted HTTPS).');
     gnmStatus('Checking GNM deployment files…');
-    if(!globalThis.crossOriginIsolated)console.warn('[Face3D GNM] Not cross-origin isolated (v2.2.0 Hand-exact: no COOP/COEP). GNM must load without isolation; if it fails here, headers are the A/B variable.');
+    if(!globalThis.crossOriginIsolated)console.warn('[Face3D GNM] Not cross-origin isolated (Hand-exact headers: no COOP/COEP). GNM must load without isolation; if it fails here, headers are the A/B variable.');
     await Promise.all([
       ['litert/dist/index.js', null, /javascript|ecmascript/i],
       ['litert/wasm-utils/index.js', null, /javascript|ecmascript/i],

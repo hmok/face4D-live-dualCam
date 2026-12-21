@@ -36,6 +36,7 @@ function applyCameraBPreviewSetting(){
     try{mediaCall?.close?.()}catch(e){}
     mediaCall=null;
     const v=$('videoB');if(v)v.srcObject=null;
+    if(typeof stopMainBPreviewTracking==='function')stopMainBPreviewTracking();
     logLine('Camera B preview off · landmarks only.')
   }else logLine('Camera B preview on.')
 }
